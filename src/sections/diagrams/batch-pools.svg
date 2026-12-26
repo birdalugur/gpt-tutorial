@@ -1,0 +1,163 @@
+<svg class="dg" viewBox="0 0 760 150" role="img" aria-labelledby="g2t"><title id="g2t">Batch boyunca iletişim yoktur: 4 ayrı havuz</title>
+<defs><marker id="gb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--fg-muted)"/></marker></defs>
+<rect x="14" y="20" width="176" height="104" rx="12" class="box"/>
+<text x="102" y="40" text-anchor="middle" class="t-sm" font-weight="700">batch elemanı b = 0</text>
+<path d="M32,88 Q42.0,73.0 50,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M32,88 Q52.0,66.0 70,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M52,88 Q62.0,73.0 70,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M32,88 Q62.0,59.0 90,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M52,88 Q72.0,66.0 90,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M72,88 Q82.0,73.0 90,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M32,88 Q72.0,52.0 110,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M52,88 Q82.0,59.0 110,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M72,88 Q92.0,66.0 110,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M92,88 Q102.0,73.0 110,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M32,88 Q82.0,45.0 130,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M52,88 Q92.0,52.0 130,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M72,88 Q102.0,59.0 130,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M92,88 Q112.0,66.0 130,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M112,88 Q122.0,73.0 130,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M32,88 Q92.0,38.0 150,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M52,88 Q102.0,45.0 150,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M72,88 Q112.0,52.0 150,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M92,88 Q122.0,59.0 150,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M112,88 Q132.0,66.0 150,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M132,88 Q142.0,73.0 150,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M32,88 Q102.0,31.0 170,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M52,88 Q112.0,38.0 170,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M72,88 Q122.0,45.0 170,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M92,88 Q132.0,52.0 170,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M112,88 Q142.0,59.0 170,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M132,88 Q152.0,66.0 170,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M152,88 Q162.0,73.0 170,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<circle cx="32" cy="96" r="7" class="k-accent"/>
+<circle cx="52" cy="96" r="7" class="k-accent"/>
+<circle cx="72" cy="96" r="7" class="k-accent"/>
+<circle cx="92" cy="96" r="7" class="k-accent"/>
+<circle cx="112" cy="96" r="7" class="k-accent"/>
+<circle cx="132" cy="96" r="7" class="k-accent"/>
+<circle cx="152" cy="96" r="7" class="k-accent"/>
+<circle cx="172" cy="96" r="7" class="k-accent"/>
+<text x="102" y="118" text-anchor="middle" class="t-xs muted-t">8 node, kendi içinde causal</text>
+<rect x="202" y="20" width="176" height="104" rx="12" class="box"/>
+<text x="290" y="40" text-anchor="middle" class="t-sm" font-weight="700">batch elemanı b = 1</text>
+<path d="M220,88 Q230.0,73.0 238,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M220,88 Q240.0,66.0 258,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M240,88 Q250.0,73.0 258,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M220,88 Q250.0,59.0 278,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M240,88 Q260.0,66.0 278,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M260,88 Q270.0,73.0 278,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M220,88 Q260.0,52.0 298,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M240,88 Q270.0,59.0 298,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M260,88 Q280.0,66.0 298,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M280,88 Q290.0,73.0 298,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M220,88 Q270.0,45.0 318,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M240,88 Q280.0,52.0 318,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M260,88 Q290.0,59.0 318,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M280,88 Q300.0,66.0 318,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M300,88 Q310.0,73.0 318,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M220,88 Q280.0,38.0 338,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M240,88 Q290.0,45.0 338,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M260,88 Q300.0,52.0 338,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M280,88 Q310.0,59.0 338,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M300,88 Q320.0,66.0 338,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M320,88 Q330.0,73.0 338,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M220,88 Q290.0,31.0 358,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M240,88 Q300.0,38.0 358,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M260,88 Q310.0,45.0 358,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M280,88 Q320.0,52.0 358,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M300,88 Q330.0,59.0 358,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M320,88 Q340.0,66.0 358,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M340,88 Q350.0,73.0 358,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<circle cx="220" cy="96" r="7" class="k-accent"/>
+<circle cx="240" cy="96" r="7" class="k-accent"/>
+<circle cx="260" cy="96" r="7" class="k-accent"/>
+<circle cx="280" cy="96" r="7" class="k-accent"/>
+<circle cx="300" cy="96" r="7" class="k-accent"/>
+<circle cx="320" cy="96" r="7" class="k-accent"/>
+<circle cx="340" cy="96" r="7" class="k-accent"/>
+<circle cx="360" cy="96" r="7" class="k-accent"/>
+<text x="290" y="118" text-anchor="middle" class="t-xs muted-t">8 node, kendi içinde causal</text>
+<rect x="390" y="20" width="176" height="104" rx="12" class="box"/>
+<text x="478" y="40" text-anchor="middle" class="t-sm" font-weight="700">batch elemanı b = 2</text>
+<path d="M408,88 Q418.0,73.0 426,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M408,88 Q428.0,66.0 446,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M428,88 Q438.0,73.0 446,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M408,88 Q438.0,59.0 466,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M428,88 Q448.0,66.0 466,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M448,88 Q458.0,73.0 466,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M408,88 Q448.0,52.0 486,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M428,88 Q458.0,59.0 486,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M448,88 Q468.0,66.0 486,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M468,88 Q478.0,73.0 486,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M408,88 Q458.0,45.0 506,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M428,88 Q468.0,52.0 506,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M448,88 Q478.0,59.0 506,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M468,88 Q488.0,66.0 506,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M488,88 Q498.0,73.0 506,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M408,88 Q468.0,38.0 526,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M428,88 Q478.0,45.0 526,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M448,88 Q488.0,52.0 526,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M468,88 Q498.0,59.0 526,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M488,88 Q508.0,66.0 526,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M508,88 Q518.0,73.0 526,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M408,88 Q478.0,31.0 546,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M428,88 Q488.0,38.0 546,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M448,88 Q498.0,45.0 546,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M468,88 Q508.0,52.0 546,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M488,88 Q518.0,59.0 546,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M508,88 Q528.0,66.0 546,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M528,88 Q538.0,73.0 546,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<circle cx="408" cy="96" r="7" class="k-accent"/>
+<circle cx="428" cy="96" r="7" class="k-accent"/>
+<circle cx="448" cy="96" r="7" class="k-accent"/>
+<circle cx="468" cy="96" r="7" class="k-accent"/>
+<circle cx="488" cy="96" r="7" class="k-accent"/>
+<circle cx="508" cy="96" r="7" class="k-accent"/>
+<circle cx="528" cy="96" r="7" class="k-accent"/>
+<circle cx="548" cy="96" r="7" class="k-accent"/>
+<text x="478" y="118" text-anchor="middle" class="t-xs muted-t">8 node, kendi içinde causal</text>
+<rect x="578" y="20" width="176" height="104" rx="12" class="box"/>
+<text x="666" y="40" text-anchor="middle" class="t-sm" font-weight="700">batch elemanı b = 3</text>
+<path d="M596,88 Q606.0,73.0 614,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M596,88 Q616.0,66.0 634,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M616,88 Q626.0,73.0 634,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M596,88 Q626.0,59.0 654,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M616,88 Q636.0,66.0 654,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M636,88 Q646.0,73.0 654,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M596,88 Q636.0,52.0 674,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M616,88 Q646.0,59.0 674,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M636,88 Q656.0,66.0 674,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M656,88 Q666.0,73.0 674,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M596,88 Q646.0,45.0 694,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M616,88 Q656.0,52.0 694,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M636,88 Q666.0,59.0 694,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M656,88 Q676.0,66.0 694,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M676,88 Q686.0,73.0 694,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M596,88 Q656.0,38.0 714,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M616,88 Q666.0,45.0 714,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M636,88 Q676.0,52.0 714,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M656,88 Q686.0,59.0 714,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M676,88 Q696.0,66.0 714,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M696,88 Q706.0,73.0 714,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M596,88 Q666.0,31.0 734,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M616,88 Q676.0,38.0 734,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M636,88 Q686.0,45.0 734,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M656,88 Q696.0,52.0 734,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M676,88 Q706.0,59.0 734,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M696,88 Q716.0,66.0 734,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<path d="M716,88 Q726.0,73.0 734,87" fill="none" stroke="var(--c-tok)" stroke-opacity="0.35" stroke-width="1"/>
+<circle cx="596" cy="96" r="7" class="k-accent"/>
+<circle cx="616" cy="96" r="7" class="k-accent"/>
+<circle cx="636" cy="96" r="7" class="k-accent"/>
+<circle cx="656" cy="96" r="7" class="k-accent"/>
+<circle cx="676" cy="96" r="7" class="k-accent"/>
+<circle cx="696" cy="96" r="7" class="k-accent"/>
+<circle cx="716" cy="96" r="7" class="k-accent"/>
+<circle cx="736" cy="96" r="7" class="k-accent"/>
+<text x="666" y="118" text-anchor="middle" class="t-xs muted-t">8 node, kendi içinde causal</text>
+<text x="196" y="78" text-anchor="middle" class="t-lg" fill="var(--danger)" style="fill:var(--danger)">✕</text>
+<text x="384" y="78" text-anchor="middle" class="t-lg" fill="var(--danger)" style="fill:var(--danger)">✕</text>
+<text x="572" y="78" text-anchor="middle" class="t-lg" fill="var(--danger)" style="fill:var(--danger)">✕</text>
+<text x="380" y="144" text-anchor="middle" class="t-xs muted-t">B = 4, T = 8 → toplam 32 node işlenir, ama 4 bağımsız havuz hâlinde; havuzlar arası iletişim yok</text>
+</svg>

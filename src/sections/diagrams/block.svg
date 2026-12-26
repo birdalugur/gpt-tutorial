@@ -1,0 +1,91 @@
+<svg class="dg" viewBox="0 0 760 730" role="img" aria-labelledby="blk-t">
+  <title id="blk-t">Pre-norm Transformer block ve tensor boyutları</title>
+  <defs>
+    <marker id="blk-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="arrowhead" /></marker>
+    <marker id="blk-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--c-res)" /></marker>
+  </defs>
+
+  <!-- giriş -->
+  <rect x="300" y="14" width="240" height="38" rx="9" class="k-accent" />
+  <text x="420" y="38" text-anchor="middle" class="t-md" font-weight="700">x — blok girdisi</text>
+  <text x="560" y="38" class="shape">(B, T, C)</text>
+
+  <!-- ana hat -->
+  <path d="M420 52 V96" class="line" marker-end="url(#blk-a)" />
+  <circle cx="420" cy="74" r="4" fill="var(--c-res)" />
+  <path d="M420 74 H150 V318 H402" class="line-res" marker-end="url(#blk-r)" />
+  <text x="140" y="196" text-anchor="end" class="t-sm" style="fill: var(--c-res)" font-weight="700">residual</text>
+  <text x="140" y="212" text-anchor="end" class="t-xs muted-t">x (kopya)</text>
+
+  <rect x="290" y="98" width="260" height="34" rx="8" class="k-norm" />
+  <text x="420" y="120" text-anchor="middle" class="t-md">LayerNorm (ln1)</text>
+  <text x="560" y="120" class="shape">(B, T, C)</text>
+  <path d="M420 132 V144" class="line" marker-end="url(#blk-a)" />
+
+  <rect x="250" y="146" width="340" height="150" rx="12" class="k-attn" />
+  <text x="420" y="166" text-anchor="middle" class="t-md" font-weight="700">Masked Multi-Head Self-Attention</text>
+  <rect x="266" y="176" width="70" height="40" rx="7" class="k-head" />
+  <text x="301" y="194" text-anchor="middle" class="t-xs" font-weight="700">Head 1</text>
+  <text x="301" y="209" text-anchor="middle" class="t-xs mono muted-t">(B,T,hs)</text>
+  <rect x="344" y="176" width="70" height="40" rx="7" class="k-head" />
+  <text x="379" y="194" text-anchor="middle" class="t-xs" font-weight="700">Head 2</text>
+  <text x="379" y="209" text-anchor="middle" class="t-xs mono muted-t">(B,T,hs)</text>
+  <text x="434" y="200" text-anchor="middle" class="t-md">…</text>
+  <rect x="454" y="176" width="120" height="40" rx="7" class="k-head" />
+  <text x="514" y="194" text-anchor="middle" class="t-xs" font-weight="700">Head n_head</text>
+  <text x="514" y="209" text-anchor="middle" class="t-xs mono muted-t">(B,T,hs)</text>
+  <text x="420" y="232" text-anchor="middle" class="t-xs">torch.cat(dim=-1) → (B, T, n_head · hs = C)</text>
+  <rect x="290" y="242" width="260" height="26" rx="7" class="box" />
+  <text x="420" y="260" text-anchor="middle" class="t-sm mono">proj: Linear(C → C)</text>
+  <rect x="290" y="272" width="260" height="20" rx="6" class="box" />
+  <text x="420" y="286" text-anchor="middle" class="t-xs mono">Dropout(p)</text>
+  <text x="600" y="260" class="shape">(B, T, C)</text>
+  <path d="M420 296 V301" class="line" marker-end="url(#blk-a)" />
+
+  <circle cx="420" cy="318" r="15" class="add" />
+  <text x="420" y="324" text-anchor="middle" class="t-lg">+</text>
+  <text x="560" y="322" class="shape">x = x + sa(ln1(x))</text>
+
+  <!-- ikinci kısım -->
+  <path d="M420 333 V386" class="line" marker-end="url(#blk-a)" />
+  <circle cx="420" cy="362" r="4" fill="var(--c-res)" />
+  <path d="M420 362 H150 V638 H402" class="line-res" marker-end="url(#blk-r)" />
+  <text x="140" y="500" text-anchor="end" class="t-sm" style="fill: var(--c-res)" font-weight="700">residual</text>
+  <text x="140" y="516" text-anchor="end" class="t-xs muted-t">gradient</text>
+  <text x="140" y="530" text-anchor="end" class="t-xs muted-t">superhighway</text>
+
+  <rect x="290" y="388" width="260" height="34" rx="8" class="k-norm" />
+  <text x="420" y="410" text-anchor="middle" class="t-md">LayerNorm (ln2)</text>
+  <text x="560" y="410" class="shape">(B, T, C)</text>
+  <path d="M420 422 V440" class="line" marker-end="url(#blk-a)" />
+
+  <rect x="250" y="442" width="340" height="166" rx="12" class="k-ffn" />
+  <text x="420" y="463" text-anchor="middle" class="t-md" font-weight="700">FeedForward (token başına MLP)</text>
+  <rect x="290" y="474" width="260" height="28" rx="7" class="box" />
+  <text x="420" y="493" text-anchor="middle" class="t-sm mono">Linear(C → 4C)</text>
+  <text x="600" y="493" class="shape">(B, T, 4C)</text>
+  <rect x="290" y="508" width="260" height="28" rx="7" class="box" />
+  <text x="420" y="527" text-anchor="middle" class="t-sm mono">ReLU</text>
+  <text x="600" y="527" class="shape">(B, T, 4C)</text>
+  <rect x="290" y="542" width="260" height="28" rx="7" class="box" />
+  <text x="420" y="561" text-anchor="middle" class="t-sm mono">Linear(4C → C)  · projection</text>
+  <text x="600" y="561" class="shape">(B, T, C)</text>
+  <rect x="290" y="576" width="260" height="26" rx="7" class="box" />
+  <text x="420" y="594" text-anchor="middle" class="t-sm mono">Dropout(p)</text>
+  <path d="M420 608 V621" class="line" marker-end="url(#blk-a)" />
+
+  <circle cx="420" cy="638" r="15" class="add" />
+  <text x="420" y="644" text-anchor="middle" class="t-lg">+</text>
+  <text x="560" y="642" class="shape">x = x + ffwd(ln2(x))</text>
+  <path d="M420 653 V676" class="line" marker-end="url(#blk-a)" />
+
+  <rect x="300" y="678" width="240" height="38" rx="9" class="k-accent" />
+  <text x="420" y="702" text-anchor="middle" class="t-md" font-weight="700">sonraki bloğa</text>
+  <text x="560" y="702" class="shape">(B, T, C)</text>
+
+  <!-- iletişim / hesaplama etiketleri -->
+  <path d="M708 98 V332" stroke="var(--c-attn)" stroke-width="3" stroke-linecap="round" />
+  <text x="722" y="215" class="t-sm" font-weight="700" transform="rotate(90 722 215)" text-anchor="middle" style="fill: var(--c-attn)">İLETİŞİM</text>
+  <path d="M708 388 V652" stroke="var(--c-ffn)" stroke-width="3" stroke-linecap="round" />
+  <text x="722" y="520" class="t-sm" font-weight="700" transform="rotate(90 722 520)" text-anchor="middle" style="fill: var(--c-ffn)">HESAPLAMA</text>
+</svg>

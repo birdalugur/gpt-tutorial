@@ -1,0 +1,286 @@
+<section class="chapter" id="self-attention">
+  <span class="chapter-kicker">Bölüm 05</span>
+  <h2>Self-Attention'ın Matematiksel Temeli (Versiyon 1 → 4)</h2>
+  <p class="lead">
+    Self-attention'ın kalbinde basit ama güçlü bir matematiksel hile vardır: <strong>matris çarpımı ile ağırlıklı
+    toplama</strong>. Bu hileyi dört adımda, en saf hâlinden gerçek self-attention'a kadar inşa ediyoruz.
+  </p>
+
+  <h3 data-toc="Oyuncak problem">Oyuncak problem: token'ları birbirine bağlamak</h3>
+  <p>
+    <code>(B, T, C) = (4, 8, 2)</code> boyutunda rastgele bir tensor alalım. Her batch'te 8 token var ve her token'ın 2
+    channel'lık bir bilgi vektörü bulunuyor. Şu an bu 8 token birbirinden habersiz. Onları birbirine bağlamak (couple)
+    istiyoruz, ama özel bir kuralla:
+  </p>
+  <div class="callout warn">
+    <span class="callout-title">Autoregressive kısıt</span>
+    <p>
+      5. konumdaki token <strong>gelecekteki</strong> 6., 7. ve 8. konumlarla iletişim kurmamalıdır. Yalnızca 4., 3., 2.
+      ve 1. konumlardan (ve kendisinden) bilgi alabilir. Bilgi yalnızca geçmişten şimdiye akar. Sıradaki token'ı
+      tahmin etmeye çalışırken gelecekten bilgi almak, cevabı kopya çekmek olurdu.
+    </p>
+  </div>
+  <p>
+    Bir token'ın geçmişiyle iletişim kurmasının en kolay yolu, geçmişteki tüm token'ların vektörlerinin
+    <strong>ortalamasını</strong> almaktır. Böylece 5. token, kendisini geçmişi bağlamında özetleyen bir feature
+    vektörüne sahip olur:
+  </p>
+  \[ \bar{x}_{b,t} = \frac{1}{t}\sum_{i=1}^{t} x_{b,i} \]
+  <p>
+    Ortalama almak son derece <strong>zayıf ve kayıplı (lossy)</strong> bir etkileşimdir. Token'ların sıralamasına dair
+    çok fazla bilgi kaybolur. Şimdilik bu yeterli, kaybolan bilgiyi ileride geri getireceğiz.
+  </p>
+
+  <h3 data-toc="Versiyon 1: for döngüleri">Versiyon 1: for döngüleriyle bag-of-words</h3>
+  <p>
+    Her batch elemanı ve her <code>t</code> için, kendisi dahil önceki tüm token'ların ortalamasını hesaplıyoruz.
+    Sonucu <code>xbow</code> ("bag of words") olarak adlandırıyoruz: her konumda bir "kelime" var ve hepsi bir torbaya
+    atılıp ortalanıyor.
+  </p>
+  <pre><code class="language-python">
+    torch.manual_seed(1337)
+    B, T, C = 4, 8, 2
+    x = torch.randn(B, T, C)
+
+    # xbow[b, t] = mean_{i<=t} x[b, i]
+    xbow = torch.zeros((B, T, C))
+    for b in range(B):
+        for t in range(T):
+            xprev = x[b, :t+1]  # (t+1, C)
+            xbow[b, t] = torch.mean(xprev, 0)
+  </code></pre>
+  <p>
+    Sonuçta ilk satır <code>x</code>'in ilk satırıyla aynıdır (tek token'ın ortalaması kendisidir). İkinci satır ilk iki
+    satırın, sonuncusu ise tüm satırların ortalamasıdır. Doğru çalışır ama iç içe Python döngüleri
+    <strong>çok verimsizdir</strong>.
+  </p>
+
+  <h3 data-toc="Matris çarpımı hilesi">Hile: matris çarpımı = ağırlıklı toplama</h3>
+  <p>
+    Aynı işlemi tek bir matris çarpımıyla yapabiliriz. \(A\) tamamen birlerden oluşan \(3\times3\) bir matris, \(B\)
+    rastgele \(3\times2\) bir matris olsun. \(C = A B\) çarpımının her elemanı, \(A\)'nın bir satırı ile \(B\)'nin bir
+    sütununun dot product'ıdır. \(A\)'nın satırları hep 1 olduğu için sonuç, \(B\)'nin sütun toplamıdır. Örneğin
+    \(2+6+6=14\) ve \(7+4+5=16\).
+  </p>
+  <p>
+    Şimdi \(A\) yerine <code>torch.tril(torch.ones(3, 3))</code> kullanalım. Bu alt üçgen matriste üst üçgen sıfırdır.
+    İlk satır <code>[1, 0, 0]</code> yalnızca \(B\)'nin ilk satırını alır. İkinci satır <code>[1, 1, 0]</code> ilk iki
+    satırı toplar (\(2+6=8\), \(7+4=11\)). Üçüncü satır hepsini toplar. Satırları toplamı 1 olacak şekilde normalize
+    edersek toplam yerine <strong>ortalama</strong> elde ederiz:
+  </p>
+  \[ A = \begin{bmatrix} 1 & 0 & 0 \\ \tfrac{1}{2} & \tfrac{1}{2} & 0 \\ \tfrac{1}{3} & \tfrac{1}{3} & \tfrac{1}{3} \end{bmatrix},\qquad (AB)_{t} = \frac{1}{t}\sum_{i \le t} B_{i} \]
+  <pre><code class="language-python">
+    torch.manual_seed(42)
+    a = torch.tril(torch.ones(3, 3))
+    a = a / torch.sum(a, 1, keepdim=True)  # keepdim: broadcasting için
+    b = torch.randint(0, 10, (3, 2)).float()
+    c = a @ b
+  </code></pre>
+  <p>
+    Çarpan matrisin elemanlarını değiştirerek, artımlı (incremental) ortalamalar dahil istediğimiz her ağırlıklı
+    toplamı tek bir verimli işlemle hesaplayabiliriz. Aşağıdaki laboratuvarda bunu kendiniz deneyin.
+  </p>
+
+  <div data-widget="matmul"></div>
+
+  <h3 data-toc="Versiyon 2: batched matmul">Versiyon 2: batched matrix multiply (wei @ x)</h3>
+  <p>
+    Çarpan matrisi artık <code>wei</code> (weights) olarak adlandırıyoruz. Satırları 1'e toplanır ve her satır, o
+    konumun geçmişten ne kadar ağırlıkla toplayacağını söyler.
+  </p>
+  <pre><code class="language-python">
+    wei = torch.tril(torch.ones(T, T))
+    wei = wei / wei.sum(1, keepdim=True)
+    xbow2 = wei @ x  # (T, T) @ (B, T, C) ----> (B, T, C)
+    torch.allclose(xbow, xbow2)  # True
+  </code></pre>
+  <p>
+    Şekillere dikkat: <code>wei</code> <code>(T, T)</code>, <code>x</code> ise <code>(B, T, C)</code>. Şekiller uyuşmadığı
+    için PyTorch <code>wei</code>'nin başına bir batch boyutu ekler (broadcasting) ve <strong>batched matrix
+    multiply</strong> uygular. Her batch elemanı için paralel ve bağımsız olarak <code>(T, T) @ (T, C)</code> hesaplanır,
+    sonuç <code>(B, T, C)</code> olur. <code>torch.allclose</code> iki versiyonun aynı sonucu verdiğini doğrular.
+  </p>
+  \[ \texttt{xbow2} = W x,\qquad W_{ti} = \begin{cases} \frac{1}{t} & i \le t \\ 0 & i > t \end{cases} \]
+
+  <h3 data-toc="Versiyon 3: softmax">Versiyon 3: masked_fill ve softmax</h3>
+  <p>Üçüncü versiyon matematiksel olarak ilk ikisiyle aynıdır, ama <strong>softmax</strong> kullanır:</p>
+  <pre><code class="language-python">
+    tril = torch.tril(torch.ones(T, T))
+    wei = torch.zeros((T, T))
+    wei = wei.masked_fill(tril == 0, float('-inf'))  # gelecek: -inf
+    wei = F.softmax(wei, dim=-1)
+    xbow3 = wei @ x
+    torch.allclose(xbow, xbow3)  # True
+  </code></pre>
+  <p>
+    <code>masked_fill</code>, <code>tril</code>'in 0 olduğu yerleri (üst üçgen, yani <strong>gelecek</strong>) \(-\infty\)
+    yapar. Softmax bir normalizasyondur: her elemanın üstelini alıp toplama böler. \(e^{0}=1\) ve
+    \(e^{-\infty}=0\) olduğu için ilk satır <code>[1, 0, …]</code>, ikinci satır <code>[0.5, 0.5, 0, …]</code> olur. Böylece
+    aynı ortalama matrisine ulaşırız:
+  </p>
+  \[ \operatorname{softmax}(z)_i = \frac{e^{z_i}}{\sum_j e^{z_j}},\qquad \operatorname{softmax}([0, 0, -\infty]) = [\tfrac12, \tfrac12, 0] \]
+  <div class="callout tip">
+    <span class="callout-title">Bu neden önemli? Veri-bağımlı affinity'nin temeli</span>
+    <p>
+      <code>wei</code> burada sıfırla başlıyor. Bu değerleri token'lar arasındaki bir <strong>etkileşim gücü</strong>
+      (affinity) olarak düşünün: geçmişteki her token'dan ne kadar bilgi toplanacağını söylerler. Maske satırı,
+      <strong>gelecekteki token'ların</strong> geçmişle iletişim kurmasını engeller. Çok yakında bu affinity'ler sabit
+      sıfır olmayacak, <strong>veriye bağlı (data-dependent)</strong> hâle gelecek. Token'lar birbirine bakacak ve bazıları
+      diğerlerini daha "ilginç" bulacak. Geleceği maskele, normalize et, ilginçlik derecesine göre topla: self-attention
+      tam olarak budur.
+    </p>
+  </div>
+  <div class="callout fix">
+    <span class="callout-title">Yön karışıklığına dikkat</span>
+    <p>
+      Maskelenen taraf <strong>gelecektir</strong>: üst üçgen, yani \(i &gt; t\) olan pozisyonlar. Gelecekteki token'lar
+      geçmişe bilgi aktaramaz. Geçmişteki token'lar ise şimdiki token'a serbestçe bilgi aktarır.
+    </p>
+  </div>
+
+  <h3 data-toc="Kod düzenleme ve positional encoding">Kod düzenleme ve positional encoding</h3>
+  <p>Self-attention'ı modele eklemeden önce bigram modelini biraz düzenliyoruz:</p>
+  <ul>
+    <li><code>vocab_size</code> zaten global olduğu için constructor'a geçirmeye gerek yok.</li>
+    <li>
+      Bir <strong>indirection</strong> katmanı ekliyoruz. Embedding doğrudan logits vermek yerine
+      <code>n_embd = 32</code> boyutlu bir ara temsil üretiyor. Logits'e geçişi bir <strong>language modeling head</strong>,
+      yani <code>lm_head = nn.Linear(n_embd, vocab_size)</code> yapıyor.
+    </li>
+  </ul>
+  <p>
+    Şekil notu: artık embedding çıktısındaki <code>C</code> = <code>n_embd</code> (32), logits'teki <code>C</code> ise
+    <code>vocab_size</code> (65). Bu aşamada gereksiz görünen bu linear katmanın üzerine inşa edeceğiz.
+  </p>
+  <p>
+    Ardından token'ların yalnızca <strong>kimliğini</strong> değil <strong>konumunu</strong> da kodluyoruz.
+    <code>position_embedding_table = nn.Embedding(block_size, n_embd)</code> ile 0'dan <code>block_size - 1</code>'e kadar
+    her pozisyon kendi öğrenilen embedding vektörünü alır. Token embedding ile position embedding <strong>toplanır</strong>:
+  </p>
+  \[ x_{b,t} = E_{\text{tok}}[\,\texttt{idx}_{b,t}\,] + E_{\text{pos}}[\,t\,] \in \mathbb{R}^{n_{\text{embd}}} \]
+  <pre><code class="language-python">
+    n_embd = 32
+
+    class BigramLanguageModel(nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.token_embedding_table = nn.Embedding(vocab_size, n_embd)
+            self.position_embedding_table = nn.Embedding(block_size, n_embd)
+            self.lm_head = nn.Linear(n_embd, vocab_size)
+
+        def forward(self, idx, targets=None):
+            B, T = idx.shape
+            tok_emb = self.token_embedding_table(idx)                                # (B, T, C)
+            pos_emb = self.position_embedding_table(torch.arange(T, device=device))  # (T, C)
+            x = tok_emb + pos_emb    # (B, T, C) + (T, C) -> broadcasting -> (B, T, C)
+            logits = self.lm_head(x) # (B, T, vocab_size)
+            ...
+  </code></pre>
+  <p>
+    <code>(B, T, C) + (T, C)</code> toplamında broadcasting sağa hizalanır ve position embedding batch boyutu boyunca
+    yayılır. Artık <code>x</code> hem token kimliğini hem konumunu taşır. Bigram modelde bu henüz işe yaramaz, çünkü
+    model yalnızca son token'a bakar ve konumdan bağımsızdır (translation invariant). Self-attention ile birlikte konum
+    kritik hâle gelecek.
+  </p>
+  <div class="callout extra">
+    <span class="callout-title">Ek bilgi: learned vs. sinüzoidal positional encoding</span>
+    <p>
+      Orijinal transformer makalesi, öğrenilmeyen sabit <strong>sinüzoidal</strong> positional encoding kullanır:
+      \(PE_{(t,2i)} = \sin\!\big(t / 10000^{2i/d}\big)\), \(PE_{(t,2i+1)} = \cos\!\big(t / 10000^{2i/d}\big)\). Biz GPT
+      ailesindeki gibi <strong>öğrenilen (learned)</strong> position embedding kullanıyoruz. Modern LLM'lerde ise sıkça
+      RoPE (rotary positional embedding) gibi göreli konum şemaları kullanılır.
+    </p>
+  </div>
+
+  <h3 data-toc="Versiyon 4: Self-Attention">Versiyon 4 · Kırılma noktası: Self-Attention</h3>
+  <p>
+    Rehberin anlaşılması en önemli kısmı burası. Tek bir self-attention <strong>head</strong>'i kuracağız. Oyuncak
+    örneğimizde <code>C</code>'yi 2'den <strong>32</strong>'ye çıkarıyoruz: 4×8 token var ve her token'ın 32 boyutlu
+    rastgele bir vektörü bulunuyor.
+  </p>
+  <p>
+    Versiyon 3'te affinity'ler sıfırla başladığı için her satır <strong>uniform</strong>'du ve basit bir ortalama elde
+    ediyorduk. Oysa farklı token'lar diğerlerini farklı derecede ilginç bulur. Örneğin <em>"Ben bir sesli harfsem
+    (vowel), geçmişimdeki sessiz harfleri (consonant) arıyor olabilirim ve o bilginin bana akmasını isteyebilirim."</em>
+    Bu yüzden affinity'lerin <strong>veriye bağlı</strong> olması gerekir.
+  </p>
+  <p>Self-attention bunu şöyle çözer: her token iki vektör yayar, bir <strong>query</strong> ve bir <strong>key</strong>.</p>
+  <div class="cards">
+    <div class="card q"><h4>Query — \(q\)</h4><p class="big">"Ne arıyorum?"</p><p>Token'ın diğerlerinden hangi tür bilgiyi istediği.</p></div>
+    <div class="card k"><h4>Key — \(k\)</h4><p class="big">"Ne içeriyorum?"</p><p>Token'ın kendisi hakkında ilan ettiği içerik.</p></div>
+    <div class="card v"><h4>Value — \(v\)</h4><p class="big">"Beni ilginç bulursan sana ileteceğim bilgi ne?"</p><p>Toplama sırasında gerçekten aktarılan vektör.</p></div>
+  </div>
+  <p>
+    Affinity, benim query'm ile diğer tüm token'ların key'lerinin <strong>dot product</strong>'ıdır. Query ve key
+    hizalıysa (aligned) dot product büyük çıkar ve o token hakkında diğerlerinden daha çok şey öğrenirim. Tek head için
+    hyperparameter <code>head_size = 16</code>'dır. Projeksiyonlar <code>nn.Linear(C, head_size, bias=False)</code> ile
+    yapılır, yani sabit ağırlıklarla yapılan basit matris çarpımlarıdır.
+  </p>
+  <pre><code class="language-python">
+    torch.manual_seed(1337)
+    B, T, C = 4, 8, 32
+    x = torch.randn(B, T, C)
+
+    # tek bir self-attention head'i
+    head_size = 16
+    key   = nn.Linear(C, head_size, bias=False)
+    query = nn.Linear(C, head_size, bias=False)
+    value = nn.Linear(C, head_size, bias=False)
+    k = key(x)    # (B, T, 16)
+    q = query(x)  # (B, T, 16)
+    wei = q @ k.transpose(-2, -1) * head_size**-0.5  # (B, T, 16) @ (B, 16, T) ---> (B, T, T)
+
+    tril = torch.tril(torch.ones(T, T))
+    wei = wei.masked_fill(tril == 0, float('-inf'))  # gelecek maskelenir
+    wei = F.softmax(wei, dim=-1)
+
+    v = value(x)  # (B, T, 16)
+    out = wei @ v # (B, T, T) @ (B, T, 16) ---> (B, T, 16)
+  </code></pre>
+  <p>Adım adım ne oluyor?</p>
+  <ol class="steps">
+    <li>
+      <strong>Projeksiyon</strong>: tüm token'lar paralel ve birbirinden bağımsız olarak kendi <code>k</code> ve
+      <code>q</code> vektörlerini üretir, şekil <code>(B, T, 16)</code>. <em>Henüz iletişim yok.</em>
+    </li>
+    <li>
+      <strong>İletişim</strong>: <code>wei = q @ k.transpose(-2, -1)</code>. Batch boyutu olduğu için yalnızca son iki
+      boyut transpose edilir. <code>(B, T, 16) @ (B, 16, T) → (B, T, T)</code>: her batch elemanı için \(T \times T\)'lik bir
+      affinity matrisi elde edilir. Artık her batch elemanının <code>wei</code>'si farklıdır, yani affinity'ler veriye
+      bağlıdır.
+    </li>
+    <li>
+      <strong>Maske</strong>: ham dot product değerleri (yaklaşık −2 ile +2 arası) içinde 5. node'un 6., 7. ve 8. node'lardan
+      bilgi toplamaması gerekir. Bu yüzden üst üçgen \(-\infty\) ile maskelenir.
+    </li>
+    <li>
+      <strong>Softmax</strong>: "−0.11 kadar topla" demek anlamsızdır. Üstel alıp normalize ederek toplamı 1 olan,
+      geçmişteki her token'dan ne kadar bilgi alınacağını söyleyen bir dağılım elde ederiz.
+    </li>
+    <li>
+      <strong>Value toplama</strong>: token'ların kendisi (<code>x</code>) değil, üçüncü bir vektör olan
+      <code>v = value(x)</code> toplanır. Çıktı <code>(B, T, head_size)</code> = <code>(B, T, 16)</code> olur.
+    </li>
+  </ol>
+  <div class="callout info">
+    <span class="callout-title">Sesli/sessiz harf sezgisi</span>
+    <p>
+      8. token içeriğini ve konumunu bilir ve şöyle bir query üretir: <em>"Ben bir sesli harfim, 8. pozisyondayım,
+      4. pozisyona kadar olan sessiz harfleri arıyorum."</em> Diğer token'lar key yayar: <em>"Ben bir sessiz harfim ve 4.
+      pozisyona kadar bir yerdeyim."</em> Bu key o kanalda yüksek değer taşır. Dot product ile birbirlerini bulurlar,
+      affinity yükselir ve softmax sonrası o token'ın bilgisinin büyük kısmı 8. konuma akar.
+    </p>
+  </div>
+  <p>
+    <code>x</code>'i token'a ait <strong>özel (private) bilgi</strong> gibi düşünebilirsiniz. Head açısından her token
+    şunu söyler: "İlgilendiğim şey bu (query). Sahip olduğum şey bu (key). Beni ilginç bulursan sana ileteceğim şey bu
+    (value)." Tek bir head için node'lar arasında toplanan şey <code>v</code>'dir. Makaledeki kompakt formül şöyledir:
+  </p>
+  \[ \operatorname{Attention}(Q, K, V) = \operatorname{softmax}\!\left(\frac{Q K^{\top}}{\sqrt{d_k}} + M\right) V,\qquad M_{ti} = \begin{cases} 0 & i \le t \\ -\infty & i > t \end{cases} \]
+  <p>
+    Burada \(d_k\) = <code>head_size</code>, \(M\) ise causal mask'tır. Ölçekleme teriminin neden <code>head_size</code>
+    olduğunu <a href="#not-6">Not 6</a>'da ayrıntılı göreceğiz.
+  </p>
+
+  <div data-widget="attention-lab" id="attention-lab"></div>
+</section>

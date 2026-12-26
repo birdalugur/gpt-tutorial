@@ -1,0 +1,105 @@
+<section class="chapter" id="alistirmalar">
+  <span class="chapter-kicker">Bölüm 09</span>
+  <h2>Alıştırmalar ve Çözüm İpuçları</h2>
+  <p class="lead">
+    Öğrendiklerinizi pekiştirmek için dört alıştırma. Her birinde önce kendiniz deneyin, sonra ipuçlarını açın.
+  </p>
+
+  <h3 data-toc="EX1 · Batched multi-head">EX1 · n-boyutlu tensor ustalığı: tek sınıfta multi-head attention</h3>
+  <p>
+    <code>Head</code> ve <code>MultiHeadAttention</code> sınıflarını, tüm head'leri <strong>paralel</strong> işleyen tek bir
+    sınıfta birleştirin. Head'leri ek bir batch boyutu gibi ele alın.
+  </p>
+  <details>
+    <summary>İpucu</summary>
+    <div class="details-body">
+      <p>
+        Q, K, V'yi tek bir <code>nn.Linear(n_embd, 3 * n_embd)</code> ile üretip <code>split</code> edin.
+        <code>view(B, T, n_head, hs).transpose(1, 2)</code> ile <code>(B, nh, T, hs)</code> şekline getirin. Matris
+        çarpımları son iki boyutta çalıştığı için <code>(B, nh)</code> ikilisi otomatik olarak batch gibi davranır. Sonunda
+        <code>transpose(1, 2).contiguous().view(B, T, C)</code> ile head'leri yeniden birleştirin.
+      </p>
+      <p>
+        Tam bir çözüm için <a href="#uretim">Üretim Ölçeğinde GPT İyileştirmeleri</a> bölümündeki
+        <code>CausalSelfAttention</code> sınıfına bakın. Doğrulamak için iki uygulamanın ağırlıklarını eşleyip
+        <code>torch.allclose</code> ile çıktıları karşılaştırın.
+      </p>
+    </div>
+  </details>
+
+  <h3 data-toc="EX2 · Kendi veri setin">EX2 · GPT'yi kendi veri setinizde eğitin</h3>
+  <p>
+    Kendi seçtiğiniz bir metin veri setinde (Türkçe bir edebî eser, kod, şarkı sözleri…) GPT'yi eğitin. İleri seviye
+    bir öneri olarak, <strong>iki sayının toplamını</strong> (\(a + b = c\)) öğrenen bir GPT eğitin.
+  </p>
+  <details>
+    <summary>İpucu</summary>
+    <div class="details-body">
+      <ul>
+        <li>Data loader dosyadan okumak yerine her adımda <strong>rastgele problemler</strong> üretebilir.</li>
+        <li>\(c\)'nin basamaklarını <strong>ters sırada</strong> tahmin etmek işe yarar, çünkü toplama elde (carry) bilgisini en düşük basamaktan yukarı taşır.</li>
+        <li>
+          Girdi kısmındaki (\(a+b=\)) pozisyonlarda loss'u <strong>maskeleyin</strong>. Bu pozisyonların hedeflerini
+          <code>-1</code> yapın ve <code>F.cross_entropy(..., ignore_index=-1)</code> kullanın.
+        </li>
+        <li>
+          Daha da ileri gitmek isterseniz \(+ - \times \div\) işlemlerini yapan bir "GPT hesap makinesi" deneyin. Çok
+          adımlı işlemler için ara adımları yazdıran (chain of thought) izlere ihtiyaç duyabilirsiniz.
+        </li>
+      </ul>
+      <pre><code class="language-python">
+        def get_batch_addition(batch_size, ndigit=3):
+            a = torch.randint(0, 10**ndigit, (batch_size,))
+            b = torch.randint(0, 10**ndigit, (batch_size,))
+            c = a + b
+            xs, ys = [], []
+            for ai, bi, ci in zip(a.tolist(), b.tolist(), c.tolist()):
+                prompt = f"{ai:0{ndigit}d}+{bi:0{ndigit}d}="
+                answer = f"{ci:0{ndigit+1}d}"[::-1]  # basamaklar ters sırada
+                seq = encode(prompt + answer)
+                x = torch.tensor(seq[:-1])
+                y = torch.tensor(seq[1:])
+                y[:len(prompt) - 1] = -1  # girdi pozisyonlarında loss yok
+                xs.append(x); ys.append(y)
+            return torch.stack(xs), torch.stack(ys)
+      </code></pre>
+    </div>
+  </details>
+
+  <h3 data-toc="EX3 · Pretrain + fine-tune">EX3 · Pretraining ve fine-tuning deneyi</h3>
+  <p>
+    Train ve val loss arasında fark görülmeyecek kadar büyük bir veri seti bulun ve modeli bunun üzerinde pretrain edin.
+    Ardından aynı modeli Tiny Shakespeare üzerinde <strong>daha az adım</strong> ve <strong>daha düşük learning
+    rate</strong> ile fine-tune edin. Pretraining sayesinde daha düşük bir validation loss elde edebiliyor musunuz?
+  </p>
+  <details>
+    <summary>İpucu</summary>
+    <div class="details-body">
+      <ul>
+        <li>Character-level vocabulary'nin iki veri setinde de aynı olmasına dikkat edin, ya da her iki aşamada aynı BPE tokenizer'ı kullanın.</li>
+        <li>Pretrain sonunda <code>torch.save(model.state_dict(), 'pretrained.pt')</code> ile checkpoint alın, fine-tune'da yükleyin.</li>
+        <li>Fine-tune için tipik olarak learning rate'i 3 ila 10 kat düşürmek ve az sayıda iterasyonla başlamak iyi bir başlangıçtır.</li>
+        <li>Karşılaştırma için aynı adım sayısıyla sıfırdan eğitilmiş bir modelin val loss'unu da raporlayın.</li>
+      </ul>
+    </div>
+  </details>
+
+  <h3 data-toc="EX4 · Makaleden bir özellik">EX4 · Transformer literatüründen bir iyileştirme uygulayın</h3>
+  <p>
+    Transformer makalelerini okuyun ve kullanılan ek bir özelliği ya da değişikliği uygulayın. Performansı artırıyor mu?
+  </p>
+  <details>
+    <summary>Önerilen adaylar</summary>
+    <div class="details-body">
+      <ul>
+        <li><strong>GELU</strong> veya <strong>SwiGLU</strong> aktivasyonu ile feedforward.</li>
+        <li><strong>RMSNorm</strong> ile LayerNorm'u değiştirmek.</li>
+        <li><strong>RoPE</strong> (rotary positional embedding) ile learned position embedding'i değiştirmek.</li>
+        <li><strong>Weight tying</strong>: <code>lm_head.weight</code> ile token embedding tablosunu paylaştırmak.</li>
+        <li><strong>Learning rate warmup + cosine decay</strong> zamanlaması.</li>
+        <li>Weight decay grupları ile AdamW ve gradient clipping (<code>clip_grad_norm_</code>).</li>
+      </ul>
+      <p>Her değişikliği tek başına deneyin ve aynı seed, aynı adım sayısıyla val loss'u karşılaştırın.</p>
+    </div>
+  </details>
+</section>

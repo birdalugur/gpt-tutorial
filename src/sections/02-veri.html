@@ -1,0 +1,132 @@
+<section class="chapter" id="veri">
+  <span class="chapter-kicker">Bölüm 02</span>
+  <h2>Veri Keşfi, Tokenization ve Train/Val Split</h2>
+  <p class="lead">
+    Ham metni modelin anlayacağı integer dizilerine çeviriyoruz ve veriyi eğitim ile doğrulama için ikiye ayırıyoruz.
+  </p>
+
+  <h3 data-toc="Veriyi okumak">Veriyi okumak ve keşfetmek</h3>
+  <p>
+    Önce veri setini indirip tek bir string olarak okuyoruz. Dosya yaklaşık 1 MB büyüklüğünde. Yaklaşık bir milyon
+    karakterlik bu metnin ilk 1.000 karakterine bakmak, verinin biçimini anlamak için iyi bir başlangıç.
+  </p>
+  <pre><code class="language-bash" data-title="Terminal">
+    wget https://storage.googleapis.com/download.tensorflow.org/data/shakespeare.txt -O input.txt
+  </code></pre>
+  <pre><code class="language-python">
+    with open('input.txt', 'r', encoding='utf-8') as f:
+        text = f.read()
+
+    print("veri setinin karakter uzunluğu:", len(text))  # 1115394
+    print(text[:1000])
+  </code></pre>
+  <p>
+    Sonra metinde geçen tüm benzersiz karakterleri buluyoruz. <code>set(text)</code> tüm benzersiz karakterleri verir,
+    <code>list</code> bunları sıralanabilir bir listeye çevirir, <code>sorted</code> da sıralar. Bu listenin uzunluğu
+    <strong>vocabulary size</strong> değerimizdir.
+  </p>
+  <pre><code class="language-python">
+    chars = sorted(list(set(text)))
+    vocab_size = len(chars)
+    print(''.join(chars))
+    print(vocab_size)  # 65
+  </code></pre>
+  <p>
+    Sonuç <strong>65</strong>: newline, boşluk, birkaç noktalama işareti (<code>!$&amp;',-.3:;?</code>), 26 büyük ve 26
+    küçük İngilizce harf. Modelin görebileceği ve üretebileceği tüm elemanlar bunlardır.
+  </p>
+  <pre class="code-mini">⏎␣!$&amp;',-.3:;?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz</pre>
+  <p class="muted" style="font-size: 14px">
+    Okunabilirlik için newline (<code>\n</code>) <code>⏎</code>, boşluk ise <code>␣</code> ile gösterildi. Sıralı listede
+    bunlar sırasıyla 0. ve 1. elemanlardır.
+  </p>
+
+  <h3 data-toc="Character-level tokenization">Character-level tokenization: encode ve decode</h3>
+  <p>
+    <strong>Tokenization</strong>, ham metni olası elemanlardan oluşan bir vocabulary'ye göre integer dizisine çevirmek
+    demektir. Character-level bir modelde her karakter bir integer'a karşılık gelir. Karakterden integer'a
+    (<code>stoi</code>) ve integer'dan karaktere (<code>itos</code>) iki lookup table kurarız. <code>encode</code> her
+    karakteri çevirir, <code>decode</code> ters eşlemeyle string'i geri birleştirir.
+  </p>
+  <pre><code class="language-python">
+    stoi = { ch:i for i,ch in enumerate(chars) }
+    itos = { i:ch for i,ch in enumerate(chars) }
+    encode = lambda s: [stoi[c] for c in s]           # encode: string -> integer listesi
+    decode = lambda l: ''.join([itos[i] for i in l])  # decode: integer listesi -> string
+
+    print(encode("hii there"))          # [46, 47, 47, 1, 58, 46, 43, 56, 43]
+    print(decode(encode("hii there")))  # hii there
+  </code></pre>
+  <div class="callout warn">
+    <span class="callout-title">İki farklı "encoder/decoder" anlamı</span>
+    <p>
+      Buradaki <code>encode</code>/<code>decode</code>, <em>tokenizer</em>'ın iki yönünü ifade eder: metin ↔ integer
+      dönüşümü. İleride göreceğimiz transformer <strong>encoder</strong> ve <strong>decoder</strong> block'ları ise
+      tamamen farklı, neural network katmanlarıdır. İsim benzerliği sizi yanıltmasın.
+    </p>
+  </div>
+
+  <h3 data-toc="Subword tokenizer'lar ve BPE">Subword tokenizer'lar: SentencePiece, tiktoken ve BPE</h3>
+  <p>Bizim şemamız mümkün olan en basit tokenizer'dır. Pratikte kullanılan başlıca alternatifler şunlardır:</p>
+  <ul>
+    <li>
+      <strong>SentencePiece</strong>: Google'ın subword tokenizer'ı. Metni ne tam kelimelere ne tek karakterlere böler,
+      ikisinin arasında kalan <em>subword</em> birimleri kullanır.
+    </li>
+    <li>
+      <strong>tiktoken</strong>: OpenAI'ın <strong>byte pair encoding (BPE)</strong> tokenizer'ı. GPT modelleri bunu
+      kullanır. GPT-2 vocabulary'si 65 yerine <strong>50.257</strong> token içerir. Aynı "hii there" metni 9 değil yalnızca
+      <strong>3 token</strong> eder: <code>[71, 4178, 612]</code>, yani <code>"h"</code>, <code>"ii"</code> ve <code>" there"</code>.
+    </li>
+    <li>Kelime düzeyinde tokenization da mümkündür, ama bilinmeyen kelimeler ve vocabulary büyüklüğü sorun çıkarır.</li>
+  </ul>
+  <p>
+    BPE'nin temel fikri, en sık yan yana görülen token çiftini tekrar tekrar yeni bir token olarak birleştirmektir.
+    Bu birleştirme, hedef vocabulary büyüklüğüne ulaşılana kadar sürer. Böylece sık kelimeler tek token, nadir
+    kelimeler birkaç parça olur.
+  </p>
+  <h4>Vocabulary size ile sequence length arasındaki trade-off</h4>
+  <p>
+    Küçük bir vocabulary (codebook) çok uzun integer dizileri üretir. Büyük bir vocabulary ise kısa diziler üretir ama
+    embedding tablosu ve çıkış katmanı büyür. Pratikte subword encoding tercih edilir. Biz basitlik için
+    character-level kalıyoruz: codebook küçük, encode/decode çok basit, diziler ise uzun. Tiny Shakespeare'in tamamı
+    karakter düzeyinde 1.115.394 token iken GPT-2 BPE ile <strong>338.025 token</strong> eder, yani yaklaşık 3,3 kat
+    daha kısadır.
+  </p>
+  \[ \underbrace{|V| = 65}_{\text{karakter}} \Rightarrow T \approx 1{,}1\text{M} \qquad\qquad \underbrace{|V| = 50{.}257}_{\text{GPT-2 BPE}} \Rightarrow T \approx 338\text{K} \]
+
+  <div data-widget="tokenizer"></div>
+
+  <h3 data-toc="Veriyi tensor'a çevirmek">Tüm veri setini tensor'a çevirmek</h3>
+  <p>
+    Şimdi Shakespeare'in tamamını encode edip <code>torch.long</code> tipinde bir <code>torch.tensor</code>'a sarıyoruz.
+    İlk 1.000 eleman metnin birebir integer çevirisidir. Sıralı listede <code>0</code> newline, <code>1</code> boşluk
+    karakteridir.
+  </p>
+  <pre><code class="language-python">
+    import torch
+    data = torch.tensor(encode(text), dtype=torch.long)
+    print(data.shape, data.dtype)  # torch.Size([1115394]) torch.int64
+    print(data[:1000])             # metnin integer karşılığı
+  </code></pre>
+
+  <h3 data-toc="Train / validation split">Train / validation split (%90 / %10)</h3>
+  <p>
+    Verinin ilk <strong>%90</strong>'ını eğitim (train), son <strong>%10</strong>'unu doğrulama (validation) için
+    ayırıyoruz. Validation verisini model hiç görmez. Bu sayede <strong>overfitting</strong>'i, yani modelin
+    Shakespeare'i <em>ezberleyip ezberlemediğini</em> ölçebiliriz. İstediğimiz şey metni kelimesi kelimesine tekrar
+    etmek değil, Shakespeare <em>benzeri</em> metin üretmektir. Saklanan gerçek metin, modelin gözünde olası bir
+    devam olmalıdır.
+  </p>
+  <pre><code class="language-python">
+    n = int(0.9 * len(data))  # ilk %90 train, kalan %10 validation
+    train_data = data[:n]
+    val_data = data[n:]
+  </code></pre>
+  <div class="callout tip">
+    <p>
+      Ayrımı rastgele değil <em>sıralı</em> yapıyoruz: validation seti metnin sonundaki kesintisiz bir parçadır. Bu,
+      komşu karakterlerin eğitim ile doğrulama arasında sızmasını engeller ve daha dürüst bir genelleme ölçüsü verir.
+    </p>
+  </div>
+</section>

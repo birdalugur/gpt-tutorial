@@ -1,0 +1,292 @@
+<section class="chapter" id="mimari">
+  <span class="chapter-kicker">Bölüm 08</span>
+  <h2>Tam Transformer vs. Decoder-Only ve Üretim Ölçeği</h2>
+  <p class="lead">
+    İnşa ettiğimiz model, orijinal makaledeki şekille birebir aynı değil. Bu bölümde farkı netleştiriyor, üretim
+    ölçeğindeki GPT'lerin kullandığı iyileştirmeleri inceliyor ve küçük modelimizi ChatGPT gibi asistanlara bağlayan
+    eğitim hattını anlatıyoruz.
+  </p>
+
+  <h3 data-toc="Decoder-only GPT mimarisi">Bizim modelimiz: decoder-only GPT</h3>
+  <p>
+    Kurduğumuz şey bir <strong>decoder-only transformer</strong>'dır. Makaledeki şeklin sol tarafındaki
+    <strong>encoder</strong> ve decoder bloğunun ortasındaki <strong>cross-attention</strong> katmanı bizde yoktur.
+    Bloğumuz yalnızca self-attention ve feedforward'dan oluşur. Modeli "decoder" yapan şey
+    <strong>üçgen maskedir</strong>. Maske autoregressive özelliği sağlar, böylece modelden örnekleme yapabilir ve
+    language modeling için kullanabiliriz.
+  </p>
+  <figure class="figure">
+    <!--#include "diagrams/gpt-arch.svg" -->
+    <figcaption><b>Şekil 8.1</b> — İnşa ettiğimiz decoder-only GPT mimarisinin tamamı ve her aşamadaki tensor boyutları.</figcaption>
+  </figure>
+
+  <h3 data-toc="Encoder-decoder transformer">Tam transformer: encoder-decoder</h3>
+  <p>
+    Orijinal makale bir <strong>machine translation</strong> çalışmasıdır. Bu yüzden <strong>encoder-decoder</strong>
+    yapısı kullanır. Örneğin Fransızca bir cümleyi İngilizceye çevirmek istediğimizi düşünelim:
+  </p>
+  <ol class="steps">
+    <li>
+      <strong>Encoder</strong>: Fransızca cümle tokenize edilir ve üzerine bir transformer konur, ama <strong>üçgen
+      maske yoktur</strong>. Tüm token'lar istedikleri kadar konuşur ve cümlenin içeriğini kodlar.
+    </li>
+    <li>
+      <strong>Decoder</strong>: üretim özel bir <code>&lt;START&gt;</code> token'ı ile başlar. Decoder, bizim yaptığımızla
+      aynı şekilde causal mask ile autoregressive olarak "neural networks are awesome" üretir ve özel
+      <code>&lt;END&gt;</code> token'ı ile bitirir.
+    </li>
+    <li>
+      <strong>Cross-attention</strong>: decoder'ın her bloğunda ek bir attention katmanı bulunur. Query'ler hâlâ decoder'ın
+      <code>x</code>'inden gelir, ama <strong>key ve value</strong>'lar encoder'ın çıktısından, yani "yandan" gelir.
+      Encoder'ın en üstündeki key ve value'lar, decoder'ın <strong>her bloğuna</strong> beslenir.
+    </li>
+  </ol>
+  <p>
+    Böylece decoder yalnızca kendi geçmişine değil, tamamen kodlanmış Fransızca cümleye de koşullanır. Bizim durumumuzda
+    koşullanacak bir şey yoktur. Sadece bir metin dosyasını taklit etmek istiyoruz. Bu yüzden, GPT'de olduğu gibi
+    decoder-only bir mimari yeterlidir.
+  </p>
+  <figure class="figure">
+    <!--#include "diagrams/enc-dec.svg" -->
+    <figcaption><b>Şekil 8.2</b> — Encoder-decoder transformer. Decoder-only GPT, bu şekildeki encoder kolonunu ve cross-attention katmanını çıkarınca kalan yapıdır.</figcaption>
+  </figure>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Mimari</th><th>Mask</th><th>Cross-attention</th><th>Tipik kullanım</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Encoder-only</strong></td><td>yok (tam bağlantılı)</td><td>yok</td><td>sınıflandırma, sentiment analysis, embedding çıkarımı</td></tr>
+        <tr><td><strong>Decoder-only</strong> (GPT)</td><td>causal (alt üçgen)</td><td>yok</td><td>koşulsuz/istemli metin üretimi, modern LLM'ler</td></tr>
+        <tr><td><strong>Encoder-decoder</strong></td><td>encoder: yok · decoder: causal</td><td>var</td><td>machine translation, özetleme</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 id="uretim" data-toc="Üretim ölçeğinde GPT iyileştirmeleri">Üretim Ölçeğinde GPT İyileştirmeleri</h3>
+  <p>
+    Gerçek GPT uygulamaları mimari olarak bizimkiyle aynıdır, ama verimlilik ve kararlılık için birkaç önemli
+    iyileştirme içerir. Eğitim tarafında checkpoint kaydetme/yükleme, learning rate decay, model derleme
+    (<code>torch.compile</code>) ve birden çok GPU/node üzerinde distributed training gibi altyapı da eklenir.
+  </p>
+
+  <h4>1 · Batched multi-head self-attention</h4>
+  <p>
+    Bizim kodumuzda her head ayrı bir modüldür ve çıktılar açıkça concatenate edilir. Üretim kodunda ise tüm head'ler
+    <strong>tek bir modül</strong> içinde, head'ler ek bir batch boyutu gibi ele alınarak paralel hesaplanır. Tensor'lar
+    <code>(B, T, C)</code> yerine 4 boyutlu <code>(B, n_head, T, head_size)</code> olur. Sonuç matematiksel olarak
+    eşdeğerdir ama çok daha verimlidir. Q, K, V tek bir <code>Linear(C, 3C)</code> ile birlikte üretilir.
+  </p>
+  <pre><code class="language-python">
+    class CausalSelfAttention(nn.Module):
+        """ tüm head'leri tek seferde işleyen batched multi-head self-attention """
+
+        def __init__(self, n_embd, n_head, block_size, dropout):
+            super().__init__()
+            assert n_embd % n_head == 0
+            self.c_attn = nn.Linear(n_embd, 3 * n_embd)  # q, k, v tek projection'da
+            self.c_proj = nn.Linear(n_embd, n_embd)
+            self.attn_dropout = nn.Dropout(dropout)
+            self.resid_dropout = nn.Dropout(dropout)
+            self.n_head = n_head
+            self.register_buffer('tril', torch.tril(torch.ones(block_size, block_size))
+                                 .view(1, 1, block_size, block_size))
+
+        def forward(self, x):
+            B, T, C = x.shape
+            q, k, v = self.c_attn(x).split(C, dim=2)
+            # (B, T, C) -> (B, nh, T, hs): head'ler bir batch boyutu gibi davranır
+            q = q.view(B, T, self.n_head, C // self.n_head).transpose(1, 2)
+            k = k.view(B, T, self.n_head, C // self.n_head).transpose(1, 2)
+            v = v.view(B, T, self.n_head, C // self.n_head).transpose(1, 2)
+
+            att = (q @ k.transpose(-2, -1)) * k.size(-1) ** -0.5         # (B, nh, T, T)
+            att = att.masked_fill(self.tril[:, :, :T, :T] == 0, float('-inf'))
+            att = F.softmax(att, dim=-1)
+            att = self.attn_dropout(att)
+            y = att @ v                                                    # (B, nh, T, hs)
+            y = y.transpose(1, 2).contiguous().view(B, T, C)               # head'leri yeniden birleştir
+            return self.resid_dropout(self.c_proj(y))
+  </code></pre>
+  <div class="callout extra">
+    <span class="callout-title">Daha da hızlısı: fused attention</span>
+    <p>
+      PyTorch 2.x'te <code>F.scaled_dot_product_attention(q, k, v, is_causal=True)</code> aynı hesabı tek bir fused
+      kernel'de (ör. FlashAttention) yapar. \(T \times T\) matrisini belleğe hiç tam olarak yazmadığı için hem daha hızlı
+      hem çok daha bellek dostudur.
+    </p>
+  </div>
+
+  <h4>2 · GELU aktivasyonu</h4>
+  <p>
+    GPT-2 ve sonrası feedforward katmanında ReLU yerine <strong>GELU</strong> (Gaussian Error Linear Unit) kullanır.
+    GELU sıfırın etrafında yumuşak bir geçiş sağlar ve negatif bölgede gradient'i tamamen öldürmez. Yayınlanmış GPT
+    ağırlıklarıyla uyumlu olmak için de aynı aktivasyonu kullanmak gerekir.
+  </p>
+  \[ \operatorname{GELU}(x) = x\,\Phi(x) \approx 0.5\,x\left(1 + \tanh\!\left[\sqrt{2/\pi}\,\big(x + 0.044715\,x^{3}\big)\right]\right) \]
+  <pre><code class="language-python">
+    class MLP(nn.Module):
+        def __init__(self, n_embd, dropout):
+            super().__init__()
+            self.c_fc = nn.Linear(n_embd, 4 * n_embd)
+            self.gelu = nn.GELU()
+            self.c_proj = nn.Linear(4 * n_embd, n_embd)
+            self.dropout = nn.Dropout(dropout)
+
+        def forward(self, x):
+            return self.dropout(self.c_proj(self.gelu(self.c_fc(x))))
+  </code></pre>
+
+  <h4>3 · Weight decay grupları</h4>
+  <p>
+    AdamW'deki <strong>weight decay</strong>, ağırlıkları sıfıra doğru hafifçe çekerek regularization sağlar. Ancak her
+    parameter'a uygulanmaz. Matris çarpımına giren 2 boyutlu ağırlıklar (Linear ve Embedding) decay alır. Bias'lar ve
+    LayerNorm'un \(\gamma\), \(\beta\) gibi 1 boyutlu parameter'ları ise decay almaz.
+  </p>
+  <pre><code class="language-python">
+    def configure_optimizers(model, weight_decay=0.1, learning_rate=3e-4, betas=(0.9, 0.95)):
+        params = [p for p in model.parameters() if p.requires_grad]
+        decay = [p for p in params if p.dim() >= 2]    # Linear / Embedding ağırlıkları
+        no_decay = [p for p in params if p.dim() < 2]  # bias'lar ve LayerNorm parameter'ları
+        groups = [
+            {'params': decay, 'weight_decay': weight_decay},
+            {'params': no_decay, 'weight_decay': 0.0},
+        ]
+        return torch.optim.AdamW(groups, lr=learning_rate, betas=betas)
+  </code></pre>
+
+  <h4>4 · Weight initialization</h4>
+  <p>
+    PyTorch'un varsayılan initialization'ı küçük transformer'lar için ideal değildir ve yakınsamayı yavaşlatır. GPT
+    tarzı modellerde Linear ve Embedding ağırlıkları \(\mathcal{N}(0,\, 0.02^2)\) dağılımından örneklenir, bias'lar sıfırla
+    başlatılır. Bu ayar, başlangıç kaybını \(\ln 65 \approx 4.17\) değerine yaklaştırır ve eğitimi belirgin biçimde
+    hızlandırır. <a href="./code/gpt.py" download><code>code/gpt.py</code></a> dosyasında bu initialization zaten
+    uygulanmıştır.
+  </p>
+  <pre><code class="language-python">
+    class GPTLanguageModel(nn.Module):
+        def __init__(self):
+            super().__init__()
+            ...  # embedding'ler, bloklar, ln_f, lm_head
+            self.apply(self._init_weights)
+
+        def _init_weights(self, module):
+            if isinstance(module, nn.Linear):
+                torch.nn.init.normal_(module.weight, mean=0.0, std=0.02)
+                if module.bias is not None:
+                    torch.nn.init.zeros_(module.bias)
+            elif isinstance(module, nn.Embedding):
+                torch.nn.init.normal_(module.weight, mean=0.0, std=0.02)
+  </code></pre>
+  <p>
+    Derin ağlarda residual pathway'e katkı veren projection katmanları (<code>c_proj</code>) genellikle ek olarak
+    \(0.02/\sqrt{2\,n_{\text{layer}}}\) ile ölçeklenir. Böylece residual akıştaki varyans katman sayısıyla birlikte
+    büyümez.
+  </p>
+
+  <h4>5 · \(O(T^2)\) karmaşıklık ve KV-cache sezgisi</h4>
+  <p>
+    Self-attention'ın affinity matrisi \(T \times T\) boyutundadır. Bir katmanın attention maliyeti hem zaman hem
+    bellek açısından <strong>context length'in karesiyle</strong> büyür:
+  </p>
+  \[ \text{maliyet} \;\propto\; O\!\left(B \cdot n_{\text{head}} \cdot T^{2} \cdot d_{\text{head}}\right) \]
+  <p>
+    <code>block_size</code>'ı 256'dan 2048'e çıkarmak, attention matrisini \(8^2 = 64\) kat büyütür. Uzun bağlamlı
+    modeller bu yüzden fused attention kernel'leri, sliding window, sparse attention gibi tekniklere ihtiyaç duyar.
+  </p>
+  <p>
+    Üretim (inference) sırasında başka bir verimsizlik vardır. Bizim <code>generate</code> döngümüz her yeni token için
+    tüm bağlamı baştan işler. Oysa geçmiş token'ların key ve value vektörleri <strong>değişmez</strong>, çünkü causal mask
+    nedeniyle geçmiş token'lar gelecekten etkilenmez. <strong>KV-cache</strong> fikri bu vektörleri her katmanda saklamak
+    ve her adımda yalnızca <em>yeni</em> token'ın \(q, k, v\) değerlerini hesaplamaktır:
+  </p>
+  <pre><code class="language-python">
+    # KV-cache sezgisi (tek katman, tek head, kavramsal)
+    k_cache, v_cache = [], []
+    for t in range(max_new_tokens):
+        x_t = embed(last_token)                  # yalnızca yeni token: (B, 1, C)
+        q_t, k_t, v_t = query(x_t), key(x_t), value(x_t)
+        k_cache.append(k_t); v_cache.append(v_t)
+        K = torch.cat(k_cache, dim=1)            # (B, t+1, hs) — geçmiş tekrar hesaplanmaz
+        V = torch.cat(v_cache, dim=1)
+        att = F.softmax(q_t @ K.transpose(-2, -1) * K.shape[-1]**-0.5, dim=-1)  # (B, 1, t+1)
+        out_t = att @ V                          # (B, 1, hs); mask gerekmez: K yalnızca geçmişi içerir
+  </code></pre>
+  <p>
+    Böylece adım başına maliyet \(O(T^2)\)'den \(O(T)\)'ye iner. Karşılığında katman, head ve token sayısıyla orantılı
+    bir bellek kullanılır. Modern LLM servislerinin büyük kısmı bu cache'in yönetimi üzerine kuruludur.
+  </p>
+  <div class="callout extra">
+    <span class="callout-title">Modern LLM'lerle bağlantı</span>
+    <p>
+      Bugünün büyük modelleri bu rehberdeki iskeleti korur ve bazı parçaları değiştirir. Learned position embedding
+      yerine <strong>RoPE</strong>, LayerNorm yerine <strong>RMSNorm</strong>, ReLU/GELU MLP yerine
+      <strong>SwiGLU</strong>, KV-cache'i küçültmek için <strong>grouped-query attention</strong> ve uzun bağlam için
+      fused attention kernel'leri sık kullanılan seçeneklerdir. Pre-norm, residual stream ve causal self-attention ise
+      olduğu gibi kalır.
+    </p>
+  </div>
+
+  <h3 data-toc="Pretraining, fine-tuning ve RLHF">Pretraining vs. fine-tuning ve RLHF</h3>
+  <p>
+    ChatGPT gibi bir asistanın eğitimi kabaca iki aşamadan oluşur: <strong>pretraining</strong> ve
+    <strong>fine-tuning</strong>. Pretraining aşamasında internetin büyük bir kısmı üzerinde decoder-only bir transformer
+    eğitilir ve model metin "gevezeliği" yapmayı öğrenir. Bizim yaptığımız şey bunun küçük bir sürümüdür, bir tür
+    "bebek pretraining".
+  </p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th></th><th class="num">Bu rehberdeki GPT</th><th class="num">GPT-3 (en büyük)</th><th class="num">Oran</th></tr></thead>
+      <tbody>
+        <tr><td>Parameter sayısı</td><td class="num">~10.8M</td><td class="num">175B</td><td class="num">~16.000×</td></tr>
+        <tr><td>Eğitim verisi</td><td class="num">~1M karakter ≈ ~300K BPE token</td><td class="num">300B token</td><td class="num">~1.000.000×</td></tr>
+        <tr><td>Vocabulary</td><td class="num">65 (karakter)</td><td class="num">50.257 (BPE)</td><td class="num"></td></tr>
+        <tr><td>Context length</td><td class="num">256</td><td class="num">2048</td><td class="num">8×</td></tr>
+        <tr><td>Altyapı</td><td class="num">tek GPU, ~15 dk</td><td class="num">binlerce GPU</td><td class="num"></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    Mimari neredeyse aynıdır. Fark ölçektedir ve bu ölçek, binlerce GPU'nun birbiriyle konuşmasını gerektiren ciddi bir
+    altyapı problemidir. Bugünün standartlarında 300B token bile büyük sayılmaz, modern modeller trilyonlarca token ile
+    eğitilir.
+  </p>
+
+  <div data-widget="scale-bars"></div>
+
+  <h4>Pretraining sonrası: "document completer"</h4>
+  <p>
+    Pretraining'den sonra elde edilen model sorulara cevap veren yardımsever bir asistan değildir, bir
+    <strong>document completer</strong>'dır. Shakespeare yerine internet metnini taklit eder. Ona bir soru sorduğunuzda
+    daha fazla soru üretebilir, soruyu yok sayabilir ya da bir haber makalesini tamamlamaya başlayabilir. Davranışı
+    tanımsızdır, yani model <strong>unaligned</strong>'dır.
+  </p>
+  <h4>Alignment: üç adım</h4>
+  <ol class="steps">
+    <li>
+      <strong>Supervised fine-tuning (SFT)</strong>: üstte soru, altta ideal cevap biçiminde asistan davranışını gösteren
+      dokümanlar toplanır. Bunlar internet ölçeğinde değildir, muhtemelen binlerce örnek düzeyindedir. Model bu biçime
+      fine-tune edilir ve artık üstte bir soru görünce cevabı tamamlamaya alışır. Büyük modeller fine-tuning'de
+      şaşırtıcı derecede <strong>sample efficient</strong>'tır.
+    </li>
+    <li>
+      <strong>Reward model</strong>: model aynı soruya birden çok cevap üretir, insan değerlendiriciler (rater) bu
+      cevapları tercih sırasına koyar. Bu sıralamalarla ayrı bir <strong>reward model</strong> eğitilir. Bu model bir
+      cevabın ne kadar istendiğini tahmin eder.
+    </li>
+    <li>
+      <strong>PPO</strong>: bir policy gradient reinforcement learning optimizer'ı olan PPO ile modelin örnekleme
+      politikası fine-tune edilir. Amaç, üretilen cevapların reward model'e göre yüksek skor almasıdır. Reward model ile
+      PPO'nun birleşimine <strong>RLHF</strong> (Reinforcement Learning from Human Feedback) denir.
+    </li>
+  </ol>
+  <figure class="figure">
+    <!--#include "diagrams/rlhf.svg" -->
+    <figcaption><b>Şekil 8.3</b> — Pretraining → SFT → Reward Model → PPO hattı. Bu rehber ilk aşamanın küçük ölçekli bir sürümünü uygular.</figcaption>
+  </figure>
+  <p>
+    Bu hizalama aşaması modeli bir document completer'dan bir <strong>question answerer</strong>'a dönüştürür. Bu
+    aşamanın verisinin çoğu kamuya açık değildir ve yeniden üretilmesi pretraining'den çok daha zordur. Bunun dışında
+    duygu analizi, belirli bir göreve özelleşme ya da belirli bir üslupla hizalama gibi document completion ötesindeki
+    her şey de ek fine-tuning gerektirir. Bu, basit bir SFT de olabilir, reward model ve PPO içeren tam bir RLHF hattı
+    da.
+  </p>
+</section>
