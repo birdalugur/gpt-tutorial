@@ -1,0 +1,196 @@
+<svg class="dg" viewBox="0 0 780 360" role="img" aria-labelledby="g3t"><title id="g3t">Encoder self-attention, decoder masked self-attention ve cross-attention karşılaştırması</title>
+<rect x="20" y="10" width="232" height="340" rx="14" class="box" opacity="0.6"/>
+<text x="136" y="36" text-anchor="middle" class="t-md" font-weight="700">Encoder self-attention</text>
+<text x="136" y="56" text-anchor="middle" class="t-xs mono muted-t">Q, K, V ← aynı x</text>
+<rect x="78.0" y="96" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="100.0" y="96" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="122.0" y="96" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="144.0" y="96" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="166.0" y="96" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="188.0" y="96" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="78.0" y="118" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="100.0" y="118" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="122.0" y="118" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="144.0" y="118" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="166.0" y="118" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="188.0" y="118" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="78.0" y="140" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="100.0" y="140" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="122.0" y="140" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="144.0" y="140" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="166.0" y="140" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="188.0" y="140" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="78.0" y="162" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="100.0" y="162" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="122.0" y="162" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="144.0" y="162" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="166.0" y="162" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="188.0" y="162" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="78.0" y="184" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="100.0" y="184" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="122.0" y="184" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="144.0" y="184" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="166.0" y="184" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="188.0" y="184" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="78.0" y="206" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="100.0" y="206" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="122.0" y="206" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="144.0" y="206" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="166.0" y="206" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="188.0" y="206" width="19" height="19" rx="3" class="k-attn"/>
+<text x="72.0" y="110" text-anchor="end" class="t-xs mono muted-t">q1</text>
+<text x="72.0" y="132" text-anchor="end" class="t-xs mono muted-t">q2</text>
+<text x="72.0" y="154" text-anchor="end" class="t-xs mono muted-t">q3</text>
+<text x="72.0" y="176" text-anchor="end" class="t-xs mono muted-t">q4</text>
+<text x="72.0" y="198" text-anchor="end" class="t-xs mono muted-t">q5</text>
+<text x="72.0" y="220" text-anchor="end" class="t-xs mono muted-t">q6</text>
+<text x="87.5" y="90" text-anchor="middle" class="t-xs mono muted-t">k1</text>
+<text x="109.5" y="90" text-anchor="middle" class="t-xs mono muted-t">k2</text>
+<text x="131.5" y="90" text-anchor="middle" class="t-xs mono muted-t">k3</text>
+<text x="153.5" y="90" text-anchor="middle" class="t-xs mono muted-t">k4</text>
+<text x="175.5" y="90" text-anchor="middle" class="t-xs mono muted-t">k5</text>
+<text x="197.5" y="90" text-anchor="middle" class="t-xs mono muted-t">k6</text>
+<text x="136" y="250" text-anchor="middle" class="t-sm">mask yok: tam matris</text>
+<rect x="280" y="10" width="232" height="340" rx="14" class="box" opacity="0.6"/>
+<text x="396" y="36" text-anchor="middle" class="t-md" font-weight="700">Decoder masked self-attention</text>
+<text x="396" y="56" text-anchor="middle" class="t-xs mono muted-t">Q, K, V ← aynı x</text>
+<rect x="338.0" y="96" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="360.0" y="96" width="19" height="19" rx="3" class="box" opacity="0.55"/>
+<text x="369.5" y="110" text-anchor="middle" class="t-xs mono" style="fill:var(--danger)">–∞</text>
+<rect x="382.0" y="96" width="19" height="19" rx="3" class="box" opacity="0.55"/>
+<text x="391.5" y="110" text-anchor="middle" class="t-xs mono" style="fill:var(--danger)">–∞</text>
+<rect x="404.0" y="96" width="19" height="19" rx="3" class="box" opacity="0.55"/>
+<text x="413.5" y="110" text-anchor="middle" class="t-xs mono" style="fill:var(--danger)">–∞</text>
+<rect x="426.0" y="96" width="19" height="19" rx="3" class="box" opacity="0.55"/>
+<text x="435.5" y="110" text-anchor="middle" class="t-xs mono" style="fill:var(--danger)">–∞</text>
+<rect x="448.0" y="96" width="19" height="19" rx="3" class="box" opacity="0.55"/>
+<text x="457.5" y="110" text-anchor="middle" class="t-xs mono" style="fill:var(--danger)">–∞</text>
+<rect x="338.0" y="118" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="360.0" y="118" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="382.0" y="118" width="19" height="19" rx="3" class="box" opacity="0.55"/>
+<text x="391.5" y="132" text-anchor="middle" class="t-xs mono" style="fill:var(--danger)">–∞</text>
+<rect x="404.0" y="118" width="19" height="19" rx="3" class="box" opacity="0.55"/>
+<text x="413.5" y="132" text-anchor="middle" class="t-xs mono" style="fill:var(--danger)">–∞</text>
+<rect x="426.0" y="118" width="19" height="19" rx="3" class="box" opacity="0.55"/>
+<text x="435.5" y="132" text-anchor="middle" class="t-xs mono" style="fill:var(--danger)">–∞</text>
+<rect x="448.0" y="118" width="19" height="19" rx="3" class="box" opacity="0.55"/>
+<text x="457.5" y="132" text-anchor="middle" class="t-xs mono" style="fill:var(--danger)">–∞</text>
+<rect x="338.0" y="140" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="360.0" y="140" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="382.0" y="140" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="404.0" y="140" width="19" height="19" rx="3" class="box" opacity="0.55"/>
+<text x="413.5" y="154" text-anchor="middle" class="t-xs mono" style="fill:var(--danger)">–∞</text>
+<rect x="426.0" y="140" width="19" height="19" rx="3" class="box" opacity="0.55"/>
+<text x="435.5" y="154" text-anchor="middle" class="t-xs mono" style="fill:var(--danger)">–∞</text>
+<rect x="448.0" y="140" width="19" height="19" rx="3" class="box" opacity="0.55"/>
+<text x="457.5" y="154" text-anchor="middle" class="t-xs mono" style="fill:var(--danger)">–∞</text>
+<rect x="338.0" y="162" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="360.0" y="162" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="382.0" y="162" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="404.0" y="162" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="426.0" y="162" width="19" height="19" rx="3" class="box" opacity="0.55"/>
+<text x="435.5" y="176" text-anchor="middle" class="t-xs mono" style="fill:var(--danger)">–∞</text>
+<rect x="448.0" y="162" width="19" height="19" rx="3" class="box" opacity="0.55"/>
+<text x="457.5" y="176" text-anchor="middle" class="t-xs mono" style="fill:var(--danger)">–∞</text>
+<rect x="338.0" y="184" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="360.0" y="184" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="382.0" y="184" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="404.0" y="184" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="426.0" y="184" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="448.0" y="184" width="19" height="19" rx="3" class="box" opacity="0.55"/>
+<text x="457.5" y="198" text-anchor="middle" class="t-xs mono" style="fill:var(--danger)">–∞</text>
+<rect x="338.0" y="206" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="360.0" y="206" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="382.0" y="206" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="404.0" y="206" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="426.0" y="206" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="448.0" y="206" width="19" height="19" rx="3" class="k-attn"/>
+<text x="332.0" y="110" text-anchor="end" class="t-xs mono muted-t">q1</text>
+<text x="332.0" y="132" text-anchor="end" class="t-xs mono muted-t">q2</text>
+<text x="332.0" y="154" text-anchor="end" class="t-xs mono muted-t">q3</text>
+<text x="332.0" y="176" text-anchor="end" class="t-xs mono muted-t">q4</text>
+<text x="332.0" y="198" text-anchor="end" class="t-xs mono muted-t">q5</text>
+<text x="332.0" y="220" text-anchor="end" class="t-xs mono muted-t">q6</text>
+<text x="347.5" y="90" text-anchor="middle" class="t-xs mono muted-t">k1</text>
+<text x="369.5" y="90" text-anchor="middle" class="t-xs mono muted-t">k2</text>
+<text x="391.5" y="90" text-anchor="middle" class="t-xs mono muted-t">k3</text>
+<text x="413.5" y="90" text-anchor="middle" class="t-xs mono muted-t">k4</text>
+<text x="435.5" y="90" text-anchor="middle" class="t-xs mono muted-t">k5</text>
+<text x="457.5" y="90" text-anchor="middle" class="t-xs mono muted-t">k6</text>
+<text x="396" y="250" text-anchor="middle" class="t-sm">alt üçgen: gelecek = –∞</text>
+<rect x="540" y="10" width="232" height="340" rx="14" class="box" opacity="0.6"/>
+<text x="656" y="36" text-anchor="middle" class="t-md" font-weight="700">Cross-attention</text>
+<text x="656" y="56" text-anchor="middle" class="t-xs mono muted-t">Q ← decoder x · K, V ← encoder</text>
+<rect x="576.0" y="96" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="598.0" y="96" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="620.0" y="96" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="642.0" y="96" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="664.0" y="96" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="686.0" y="96" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="708.0" y="96" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="730.0" y="96" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="576.0" y="118" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="598.0" y="118" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="620.0" y="118" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="642.0" y="118" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="664.0" y="118" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="686.0" y="118" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="708.0" y="118" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="730.0" y="118" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="576.0" y="140" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="598.0" y="140" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="620.0" y="140" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="642.0" y="140" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="664.0" y="140" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="686.0" y="140" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="708.0" y="140" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="730.0" y="140" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="576.0" y="162" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="598.0" y="162" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="620.0" y="162" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="642.0" y="162" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="664.0" y="162" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="686.0" y="162" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="708.0" y="162" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="730.0" y="162" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="576.0" y="184" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="598.0" y="184" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="620.0" y="184" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="642.0" y="184" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="664.0" y="184" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="686.0" y="184" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="708.0" y="184" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="730.0" y="184" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="576.0" y="206" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="598.0" y="206" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="620.0" y="206" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="642.0" y="206" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="664.0" y="206" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="686.0" y="206" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="708.0" y="206" width="19" height="19" rx="3" class="k-attn"/>
+<rect x="730.0" y="206" width="19" height="19" rx="3" class="k-attn"/>
+<text x="570.0" y="110" text-anchor="end" class="t-xs mono muted-t">q1</text>
+<text x="570.0" y="132" text-anchor="end" class="t-xs mono muted-t">q2</text>
+<text x="570.0" y="154" text-anchor="end" class="t-xs mono muted-t">q3</text>
+<text x="570.0" y="176" text-anchor="end" class="t-xs mono muted-t">q4</text>
+<text x="570.0" y="198" text-anchor="end" class="t-xs mono muted-t">q5</text>
+<text x="570.0" y="220" text-anchor="end" class="t-xs mono muted-t">q6</text>
+<text x="585.5" y="90" text-anchor="middle" class="t-xs mono muted-t">e1</text>
+<text x="607.5" y="90" text-anchor="middle" class="t-xs mono muted-t">e2</text>
+<text x="629.5" y="90" text-anchor="middle" class="t-xs mono muted-t">e3</text>
+<text x="651.5" y="90" text-anchor="middle" class="t-xs mono muted-t">e4</text>
+<text x="673.5" y="90" text-anchor="middle" class="t-xs mono muted-t">e5</text>
+<text x="695.5" y="90" text-anchor="middle" class="t-xs mono muted-t">e6</text>
+<text x="717.5" y="90" text-anchor="middle" class="t-xs mono muted-t">e7</text>
+<text x="739.5" y="90" text-anchor="middle" class="t-xs mono muted-t">e8</text>
+<text x="656" y="250" text-anchor="middle" class="t-sm">dikdörtgen matris, mask yok</text>
+<text x="136" y="284" text-anchor="middle" class="t-xs muted-t">Tüm token'lar birbirini görür.</text>
+<text x="136" y="302" text-anchor="middle" class="t-xs muted-t">Örn. sentiment analysis,</text>
+<text x="136" y="320" text-anchor="middle" class="t-xs muted-t">çeviride kaynak cümle.</text>
+<text x="396" y="284" text-anchor="middle" class="t-xs muted-t">Token t yalnızca ≤ t'yi görür.</text>
+<text x="396" y="302" text-anchor="middle" class="t-xs muted-t">Autoregressive üretim:</text>
+<text x="396" y="320" text-anchor="middle" class="t-xs muted-t">GPT bu bloğu kullanır.</text>
+<text x="656" y="284" text-anchor="middle" class="t-xs muted-t">Decoder sorgular, encoder</text>
+<text x="656" y="302" text-anchor="middle" class="t-xs muted-t">çıktısı key/value sağlar.</text>
+<text x="656" y="320" text-anchor="middle" class="t-xs muted-t">Örn. Fransızca → İngilizce.</text>
+</svg>

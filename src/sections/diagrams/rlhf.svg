@@ -1,0 +1,67 @@
+<svg class="dg" viewBox="0 0 760 330" role="img" aria-labelledby="rl-t">
+  <title id="rl-t">Pretraining, SFT, reward model ve PPO aşamalarından oluşan eğitim hattı</title>
+  <defs>
+    <marker id="rl-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="arrowhead" /></marker>
+  </defs>
+  <rect x="10" y="20" width="166" height="70" rx="12" class="k-tok" />
+  <text x="93" y="48" text-anchor="middle" class="t-md" font-weight="700">0 · Pretraining</text>
+  <text x="93" y="68" text-anchor="middle" class="t-xs">internet ölçeğinde metin</text>
+  <path d="M178 55 H200" class="line" marker-end="url(#rl-a)" />
+
+  <rect x="202" y="20" width="166" height="70" rx="12" class="k-ffn" />
+  <text x="285" y="48" text-anchor="middle" class="t-md" font-weight="700">1 · SFT</text>
+  <text x="285" y="68" text-anchor="middle" class="t-xs">supervised fine-tuning</text>
+  <path d="M370 55 H392" class="line" marker-end="url(#rl-a)" />
+
+  <rect x="394" y="20" width="166" height="70" rx="12" class="k-norm" />
+  <text x="477" y="48" text-anchor="middle" class="t-md" font-weight="700">2 · Reward Model</text>
+  <text x="477" y="68" text-anchor="middle" class="t-xs">insan tercih sıralamaları</text>
+  <path d="M562 55 H584" class="line" marker-end="url(#rl-a)" />
+
+  <rect x="586" y="20" width="166" height="70" rx="12" class="k-attn" />
+  <text x="669" y="48" text-anchor="middle" class="t-md" font-weight="700">3 · PPO (RLHF)</text>
+  <text x="669" y="68" text-anchor="middle" class="t-xs">reward'a göre policy</text>
+
+  <g class="t-xs">
+    <text x="93" y="118" text-anchor="middle" font-weight="700">Veri</text>
+    <text x="93" y="134" text-anchor="middle" class="muted-t">yüz milyarlarca token</text>
+    <text x="93" y="160" text-anchor="middle" font-weight="700">Hedef</text>
+    <text x="93" y="176" text-anchor="middle" class="muted-t">sıradaki token'ı tahmin</text>
+    <text x="93" y="202" text-anchor="middle" font-weight="700">Sonuç</text>
+    <text x="93" y="218" text-anchor="middle" class="muted-t">"document completer"</text>
+    <text x="93" y="234" text-anchor="middle" class="muted-t">(unaligned)</text>
+
+    <text x="285" y="118" text-anchor="middle" font-weight="700">Veri</text>
+    <text x="285" y="134" text-anchor="middle" class="muted-t">soru → ideal cevap</text>
+    <text x="285" y="150" text-anchor="middle" class="muted-t">örnekleri (binlerce)</text>
+    <text x="285" y="176" text-anchor="middle" font-weight="700">Hedef</text>
+    <text x="285" y="192" text-anchor="middle" class="muted-t">asistan biçimini taklit</text>
+    <text x="285" y="218" text-anchor="middle" font-weight="700">Not</text>
+    <text x="285" y="234" text-anchor="middle" class="muted-t">büyük modeller çok</text>
+    <text x="285" y="250" text-anchor="middle" class="muted-t">sample efficient</text>
+
+    <text x="477" y="118" text-anchor="middle" font-weight="700">Veri</text>
+    <text x="477" y="134" text-anchor="middle" class="muted-t">model birden çok cevap</text>
+    <text x="477" y="150" text-anchor="middle" class="muted-t">üretir, rater'lar sıralar</text>
+    <text x="477" y="176" text-anchor="middle" font-weight="700">Hedef</text>
+    <text x="477" y="192" text-anchor="middle" class="muted-t">bir cevabın ne kadar</text>
+    <text x="477" y="208" text-anchor="middle" class="muted-t">istendiğini skorlamak</text>
+    <text x="477" y="234" text-anchor="middle" font-weight="700">Çıktı</text>
+    <text x="477" y="250" text-anchor="middle" class="muted-t">r(prompt, cevap) ∈ ℝ</text>
+
+    <text x="669" y="118" text-anchor="middle" font-weight="700">Yöntem</text>
+    <text x="669" y="134" text-anchor="middle" class="muted-t">policy gradient RL</text>
+    <text x="669" y="150" text-anchor="middle" class="muted-t">optimizer'ı (PPO)</text>
+    <text x="669" y="176" text-anchor="middle" font-weight="700">Hedef</text>
+    <text x="669" y="192" text-anchor="middle" class="muted-t">yüksek reward alan</text>
+    <text x="669" y="208" text-anchor="middle" class="muted-t">cevaplar üretmek</text>
+    <text x="669" y="234" text-anchor="middle" font-weight="700">Sonuç</text>
+    <text x="669" y="250" text-anchor="middle" class="muted-t">"question answerer"</text>
+  </g>
+  <path d="M30 280 H176" stroke="var(--c-tok)" stroke-width="4" stroke-linecap="round" />
+  <text x="103" y="304" text-anchor="middle" class="t-sm" font-weight="700">bu rehberin kapsamı</text>
+  <text x="103" y="320" text-anchor="middle" class="t-xs muted-t">(küçük ölçekli pretraining)</text>
+  <path d="M222 280 H732" stroke="var(--c-attn)" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 8" />
+  <text x="477" y="304" text-anchor="middle" class="t-sm" font-weight="700">alignment / fine-tuning aşaması</text>
+  <text x="477" y="320" text-anchor="middle" class="t-xs muted-t">verinin çoğu kamuya açık değil, yeniden üretmesi çok daha zor</text>
+</svg>

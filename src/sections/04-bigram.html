@@ -1,0 +1,254 @@
+<section class="chapter" id="bigram">
+  <span class="chapter-kicker">Bölüm 04</span>
+  <h2>Baseline: Bigram Language Model, Loss ve Generation</h2>
+  <p class="lead">
+    Transformer'a geçmeden önce mümkün olan en basit language model'i kuruyoruz: yalnızca bir önceki token'a bakarak
+    sıradakini tahmin eden <strong>bigram</strong> model. Bu baseline, sonraki her iyileştirmeyi ölçeceğimiz referans
+    noktası olacak.
+  </p>
+
+  <h3 data-toc="nn.Embedding ile bigram">nn.Embedding ile bigram model</h3>
+  <p>
+    Model tek bir <code>nn.Embedding(vocab_size, vocab_size)</code> tablosundan oluşur. Bu, \(65 \times 65\)
+    boyutlu bir ağırlık tensor'u etrafındaki ince bir sarmalayıcıdır. Girdi <code>idx</code> içindeki her integer,
+    tablodan kendi indeksine karşılık gelen <strong>satırı</strong> çeker: <code>24</code> gelirse 24. satır,
+    <code>43</code> gelirse 43. satır okunur. PyTorch bu satırları <code>(B, T, C)</code> boyutunda düzenler. Burada
+    <code>B = 4</code>, <code>T = 8</code>, <code>C = vocab_size = 65</code> olur. Bu değerler sıradaki karakter için
+    skorlar, yani <strong>logits</strong> olarak yorumlanır.
+  </p>
+  <figure class="figure">
+    <svg class="dg" viewBox="0 0 760 230" role="img" aria-labelledby="bg-title">
+      <title id="bg-title">Bigram embedding lookup: idx'ten logits'e</title>
+      <defs>
+        <marker id="ah1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead" /></marker>
+      </defs>
+      <text x="20" y="28" class="t-md" font-weight="700">idx (B, T)</text>
+      <g class="mono t-sm">
+        <rect x="20" y="40" width="34" height="30" rx="5" class="k-tok" /><text x="37" y="60" text-anchor="middle">24</text>
+        <rect x="58" y="40" width="34" height="30" rx="5" class="k-tok" /><text x="75" y="60" text-anchor="middle">43</text>
+        <rect x="96" y="40" width="34" height="30" rx="5" class="k-tok" /><text x="113" y="60" text-anchor="middle">58</text>
+        <rect x="134" y="40" width="34" height="30" rx="5" class="box" /><text x="151" y="60" text-anchor="middle">…</text>
+      </g>
+      <path d="M180 55 H260" class="line" marker-end="url(#ah1)" />
+      <text x="220" y="45" text-anchor="middle" class="t-xs muted-t">satır oku</text>
+      <text x="270" y="28" class="t-md" font-weight="700">token_embedding_table (65 × 65)</text>
+      <g>
+        <rect x="270" y="40" width="250" height="150" rx="8" class="box" />
+        <rect x="270" y="74" width="250" height="16" class="k-attn" opacity="0.9" />
+        <rect x="270" y="122" width="250" height="16" class="k-attn" opacity="0.9" />
+        <rect x="270" y="160" width="250" height="16" class="k-attn" opacity="0.9" />
+        <text x="262" y="86" text-anchor="end" class="t-xs mono">24</text>
+        <text x="262" y="134" text-anchor="end" class="t-xs mono">43</text>
+        <text x="262" y="172" text-anchor="end" class="t-xs mono">58</text>
+        <text x="395" y="62" text-anchor="middle" class="t-xs muted-t">her satır: sıradaki karakter için 65 skor</text>
+      </g>
+      <path d="M530 115 H600" class="line" marker-end="url(#ah1)" />
+      <text x="610" y="28" class="t-md" font-weight="700">logits</text>
+      <g>
+        <rect x="610" y="48" width="120" height="120" rx="8" class="k-attn" opacity="0.35" />
+        <rect x="622" y="60" width="120" height="120" rx="8" class="k-attn" opacity="0.55" />
+        <text x="682" y="125" text-anchor="middle" class="mono t-md">(B, T, C)</text>
+        <text x="682" y="200" text-anchor="middle" class="t-xs muted-t">C = vocab_size = 65</text>
+      </g>
+    </svg>
+    <figcaption><b>Şekil 4.1</b> — Her token, tablodaki kendi satırını okuyarak sıradaki token'ın logits değerlerini doğrudan elde eder.</figcaption>
+  </figure>
+  <p>
+    Dikkat edin: bigram modelde token'lar birbirleriyle <strong>hiç konuşmaz</strong>. Sıradaki karakter yalnızca
+    mevcut token'ın kimliğine göre tahmin edilir. Yine de "ben 5 numaralı token'ım" bilgisi bile makul tahminler için
+    yeterlidir, çünkü bazı karakterler tipik olarak bazılarını izler (örneğin <code>q</code>'dan sonra çoğunlukla
+    <code>u</code> gelir).
+  </p>
+
+  <h3 data-toc="Cross-entropy loss ve reshape">Loss: cross-entropy ve tensor reshape</h3>
+  <p>
+    Tahminlerin kalitesini <strong>negative log likelihood</strong> ile ölçeriz. PyTorch'ta bu
+    <code>F.cross_entropy</code> fonksiyonudur. İstediğimiz şey, doğru hedefin boyutunda yüksek, diğerlerinde düşük
+    logit değerleridir:
+  </p>
+  \[ \mathcal{L} = -\frac{1}{BT}\sum_{b=1}^{B}\sum_{t=1}^{T} \log \frac{e^{\,z_{b,t,\,y_{b,t}}}}{\sum_{j=1}^{C} e^{\,z_{b,t,\,j}}} \]
+  <p>
+    Ancak <code>F.cross_entropy(logits, targets)</code> çağrısı doğrudan <strong>hata verir</strong>. PyTorch çok
+    boyutlu girdilerde channel boyutunu <strong>ikinci</strong> sırada, yani <code>(B, C, T)</code> biçiminde bekler.
+    Bizimki ise <code>(B, T, C)</code>. Çözüm, tensor'u yeniden şekillendirmektir: tüm pozisyonları tek bir boyuta açarak
+    <code>(B*T, C)</code> elde ederiz. Hedefleri de <code>(B*T)</code> boyutuna getiririz. <code>-1</code> vererek
+    boyutu PyTorch'a tahmin ettirmek de mümkündür.
+  </p>
+  <pre><code class="language-python">
+    import torch.nn as nn
+    from torch.nn import functional as F
+
+    class BigramLanguageModel(nn.Module):
+        def __init__(self, vocab_size):
+            super().__init__()
+            # her token, sıradaki token'ın logits'ini lookup table'dan doğrudan okur
+            self.token_embedding_table = nn.Embedding(vocab_size, vocab_size)
+
+        def forward(self, idx, targets=None):
+            logits = self.token_embedding_table(idx)  # (B, T, C)
+            if targets is None:
+                loss = None
+            else:
+                B, T, C = logits.shape
+                logits = logits.view(B*T, C)   # (B*T, C)
+                targets = targets.view(B*T)    # (B*T)
+                loss = F.cross_entropy(logits, targets)
+            return logits, loss
+
+    m = BigramLanguageModel(vocab_size)
+    logits, loss = m(xb, yb)
+    print(logits.shape)  # torch.Size([32, 65])
+    print(loss)          # tensor(4.8786)
+  </code></pre>
+
+  <h4>Başlangıç kaybından ne beklemeliyiz?</h4>
+  <p>
+    Eğitimden önce model hiçbir şey bilmiyorsa, ideal olarak her karaktere eşit olasılık vermelidir. 65 karakterlik
+    uniform bir dağılımda doğru karakterin olasılığı \(1/65\) olur. Beklenen loss da şudur:
+  </p>
+  \[ \mathcal{L}_{\text{uniform}} = -\ln\!\left(\tfrac{1}{65}\right) = \ln 65 \approx 4.17 \]
+  <p>
+    Gerçekte ise yaklaşık <strong>4.87</strong> ölçüyoruz. Bu fark, rastgele başlatılmış embedding değerlerinin
+    tahminleri tamamen dağınık bırakmadığını gösterir. Model bazı yanlış karakterlere fazla güvenmektedir. Bu fark
+    zararsızdır ama bir sinyaldir. İyi bir initialization, başlangıç kaybını \(\ln 65\) değerine yaklaştırır (bkz.
+    <a href="#uretim">weight initialization</a>).
+  </p>
+
+  <h3 data-toc="generate döngüsü">Generation: generate döngüsü</h3>
+  <p>
+    <code>generate</code> fonksiyonu <code>(B, T)</code> boyutlu bir bağlam alır ve onu zaman boyutunda adım adım
+    büyütür: <code>(B, T) → (B, T+1) → (B, T+2) → …</code>. Bu işlem <code>max_new_tokens</code> kez tekrarlanır. Her
+    adımda:
+  </p>
+  <ol class="steps">
+    <li><code>logits, loss = self(idx)</code> ile tahminleri al (hedef olmadığı için loss yok sayılır; bu yüzden <code>targets=None</code> varsayılandır).</li>
+    <li>Yalnızca son zaman adımına odaklan: <code>logits[:, -1, :]</code> → <code>(B, C)</code>.</li>
+    <li><code>F.softmax(logits, dim=-1)</code> ile olasılıklara çevir.</li>
+    <li><code>torch.multinomial(probs, num_samples=1)</code> ile dağılımdan örnekle → <code>(B, 1)</code>.</li>
+    <li><code>torch.cat((idx, idx_next), dim=1)</code> ile diziye ekle → <code>(B, T+1)</code>.</li>
+  </ol>
+  <pre><code class="language-python">
+        def generate(self, idx, max_new_tokens):
+            # idx: mevcut bağlamın (B, T) indeksleri
+            for _ in range(max_new_tokens):
+                logits, loss = self(idx)
+                logits = logits[:, -1, :]                           # (B, C)
+                probs = F.softmax(logits, dim=-1)                   # (B, C)
+                idx_next = torch.multinomial(probs, num_samples=1)  # (B, 1)
+                idx = torch.cat((idx, idx_next), dim=1)             # (B, T+1)
+            return idx
+
+    idx = torch.zeros((1, 1), dtype=torch.long)  # 0 = newline karakteri
+    print(decode(m.generate(idx, max_new_tokens=100)[0].tolist()))
+  </code></pre>
+  <p>
+    Üretime <code>torch.zeros((1, 1))</code> ile başlıyoruz. Bu 1×1'lik tensor'un değeri 0, yani newline karakteridir ve
+    makul bir başlangıçtır. <code>[0]</code> ile batch boyutunu açar, <code>.tolist()</code> ile Python listesine çevirir,
+    <code>decode</code> ile metne dönüştürürüz. Eğitilmemiş model tamamen rastgele olduğu için çıktı anlamsızdır.
+  </p>
+  <div class="callout info">
+    <span class="callout-title">Neden tüm bağlamı veriyoruz?</span>
+    <p>
+      Bigram yalnızca son karaktere baktığı hâlde <code>generate</code> tüm diziyi modele verir. Bu bilinçli bir
+      tercihtir. Fonksiyon sabit kalır ve ileride model geçmişe daha uzun baktığında da değişmeden çalışır.
+    </p>
+  </div>
+
+  <div data-widget="bigram-gen"></div>
+
+  <h3 data-toc="AdamW ile eğitim">Bigram modelini eğitmek: AdamW</h3>
+  <p>
+    Optimizer olarak <strong>AdamW</strong> kullanıyoruz. Düz SGD'ye göre çok daha gelişmiş, popüler ve güvenilir bir
+    seçenektir. Tipik iyi bir learning rate yaklaşık <code>3e-4</code>'tür. Bizimki gibi çok küçük ağlarda
+    <code>1e-3</code> veya daha yüksek değerler de rahatça kullanılabilir. Batch boyutunu da 4'ten 32'ye çıkarıyoruz.
+  </p>
+  <p>Eğitim döngüsü dört adımdan oluşur:</p>
+  <ol class="steps">
+    <li>Bir batch örnekle (<code>get_batch('train')</code>).</li>
+    <li>Loss'u hesapla (forward pass).</li>
+    <li>Önceki gradient'leri sıfırla: <code>optimizer.zero_grad(set_to_none=True)</code>.</li>
+    <li><code>loss.backward()</code> ile backpropagation yap, <code>optimizer.step()</code> ile parameter'ları güncelle.</li>
+  </ol>
+  <pre><code class="language-python">
+    optimizer = torch.optim.AdamW(m.parameters(), lr=1e-3)
+
+    batch_size = 32
+    for steps in range(10000):
+        xb, yb = get_batch('train')
+        logits, loss = m(xb, yb)
+        optimizer.zero_grad(set_to_none=True)
+        loss.backward()
+        optimizer.step()
+
+    print(loss.item())  # ~2.5
+  </code></pre>
+  <p>
+    100 iterasyonda loss 4.7'den 4.6 ve 4.5 civarına iner. Daha uzun eğitimde önce ~3.6'ya, sonra ~3'e ulaşır.
+    <strong>10.000 iterasyon</strong> sonunda yaklaşık <strong>2.5</strong>'e oturur. Üretilen metin belirgin biçimde
+    daha iyidir ve "makul gibi" görünür, ama Shakespeare değildir. Sebep açık: model yalnızca son karaktere bakıyor.
+    Token'ların birbirleriyle <strong>konuşmaya</strong> başlaması ve bağlamı anlaması gerekiyor. İşte transformer'ın
+    başlangıç noktası budur.
+  </p>
+
+  <h3 data-toc="Script'e taşımak">Kodu script'e taşımak: device, estimate_loss, eval/train</h3>
+  <p>
+    Deneme kodunu, tüm hyperparameter'ları en üstte toplayan tek bir script'e (<code>bigram.py</code>, ~120 satır)
+    taşıyoruz. Bu script'teki değerler şunlardır: <code>batch_size=32</code>, <code>block_size=8</code>,
+    <code>max_iters=3000</code>, <code>eval_interval=300</code>, <code>learning_rate=1e-2</code>,
+    <code>eval_iters=200</code> ve seed <code>1337</code>. Bu taşıma sırasında üç önemli ekleme yapılır.
+  </p>
+  <h4>1 · GPU ve device yönetimi</h4>
+  <p>
+    <code>device = 'cuda' if torch.cuda.is_available() else 'cpu'</code>. Veri yüklenince <code>x, y = x.to(device),
+    y.to(device)</code>; model <code>model.to(device)</code> ile taşınır, örneğin embedding tablosunun
+    <code>.weight</code> tensor'u GPU'ya geçer. <code>generate</code> için başlangıç bağlamı da aynı device üzerinde
+    oluşturulmalıdır.
+  </p>
+  <h4>2 · Gürültüsüz kayıp: estimate_loss</h4>
+  <p>
+    Tek bir batch'in kaybı çok gürültülüdür, çünkü her batch şanslı ya da şanssız olabilir. <code>estimate_loss</code>
+    hem train hem val için <code>eval_iters</code> kez batch alıp kayıpların ortalamasını döndürür.
+  </p>
+  <h4>3 · model.eval(), model.train() ve torch.no_grad()</h4>
+  <p>
+    Dropout ve BatchNorm gibi bazı katmanlar eğitim ve inference sırasında farklı davranır. Şu an modelde yalnızca
+    <code>nn.Embedding</code> olduğu için fark yaratmaz, ama değerlendirmeyi <code>model.eval()</code> ile başlatıp
+    <code>model.train()</code> ile bitirmek iyi bir pratiktir. <code>@torch.no_grad()</code> ise PyTorch'a bu
+    fonksiyonda <code>backward</code> çağrılmayacağını söyler. Ara değişkenler saklanmaz ve bellek kullanımı düşer.
+  </p>
+  <pre><code class="language-python">
+    device = 'cuda' if torch.cuda.is_available() else 'cpu'
+    eval_iters = 200
+
+    def get_batch(split):
+        data = train_data if split == 'train' else val_data
+        ix = torch.randint(len(data) - block_size, (batch_size,))
+        x = torch.stack([data[i:i+block_size] for i in ix])
+        y = torch.stack([data[i+1:i+block_size+1] for i in ix])
+        x, y = x.to(device), y.to(device)
+        return x, y
+
+    @torch.no_grad()
+    def estimate_loss():
+        out = {}
+        model.eval()
+        for split in ['train', 'val']:
+            losses = torch.zeros(eval_iters)
+            for k in range(eval_iters):
+                X, Y = get_batch(split)
+                logits, loss = model(X, Y)
+                losses[k] = loss.item()
+            out[split] = losses.mean()
+        model.train()
+        return out
+
+    model = BigramLanguageModel(vocab_size)
+    m = model.to(device)
+    context = torch.zeros((1, 1), dtype=torch.long, device=device)
+  </code></pre>
+  <p>
+    Script çalıştırıldığında hem train hem validation loss yaklaşık <strong>2.5</strong>'e iner ve sonda kısa bir
+    örnek metin üretilir.
+  </p>
+  <span class="result-pill">bigram.py · val loss <span class="v">≈ 2.50</span></span>
+</section>

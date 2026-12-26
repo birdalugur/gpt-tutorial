@@ -1,0 +1,87 @@
+<section class="chapter" id="dataloader">
+  <span class="chapter-kicker">Bölüm 03</span>
+  <h2>Data Loader, Context Length ve Batching</h2>
+  <p class="lead">
+    Metnin tamamını tek seferde transformer'a vermek hesaplama açısından imkânsızdır. Bunun yerine rastgele küçük
+    parçalar (chunk) örnekliyor ve bunları paralel işlenecek <strong>batch</strong>'ler hâlinde yığıyoruz.
+  </p>
+
+  <h3 data-toc="block_size ve chunk'lar">block_size: bir chunk'ın içindeki eğitim örnekleri</h3>
+  <p>
+    Bir parçanın maksimum uzunluğuna <strong><code>block_size</code></strong> diyoruz. Literatürde <strong>context
+    length</strong> olarak da geçer. Başlangıç için <code>block_size = 8</code> alıyoruz. Eğitim verisinden
+    <code>block_size + 1 = 9</code> karakter alırız. Neden bir fazla? Çünkü 9 karakterlik bir pencere, birbirini izleyen
+    karakterler sayesinde <strong>8 ayrı eğitim örneği</strong> içerir:
+  </p>
+  <pre class="code-mini">train_data[:9] = [18, 47, 56, 57, 58,  1, 15, 47, 58]
+
+bağlam [18]                         → hedef 47
+bağlam [18, 47]                     → hedef 56
+bağlam [18, 47, 56]                 → hedef 57
+...
+bağlam [18, 47, 56, 57, 58, 1, 15, 47] → hedef 58</pre>
+  <p>
+    Transformer bu 8 tahmini <em>aynı anda</em> öğrenir. Kodda <code>x</code> ilk <code>block_size</code> karakter,
+    <code>y</code> ise bir adım sağa kaydırılmış hâlidir. <code>y[t]</code>, <code>x[:t+1]</code> bağlamının hedefidir.
+  </p>
+  <pre><code class="language-python">
+    block_size = 8
+    x = train_data[:block_size]
+    y = train_data[1:block_size+1]
+    for t in range(block_size):
+        context = x[:t+1]
+        target = y[t]
+        print(f"girdi {context.tolist()} olduğunda hedef: {target}")
+  </code></pre>
+  <div class="callout info">
+    <span class="callout-title">Neden 1'den block_size'a kadar her bağlam uzunluğu?</span>
+    <p>
+      Bu yalnızca verimlilik için değil. Modelin <strong>tek karakterlik</strong> bağlamdan <code>block_size</code>
+      uzunluğundaki bağlama kadar her durumda tahmin yapmaya alışması için gereklidir. Inference sırasında üretim
+      tek bir karakterle başlayabilir ve model buna hazır olmalıdır. Bağlam <code>block_size</code>'ı aştığında ise
+      <strong>kırpılır (truncate)</strong>, çünkü model hiçbir zaman <code>block_size</code>'tan uzun girdi görmez.
+    </p>
+  </div>
+
+  <h3 data-toc="Batch boyutu ve (B, T)">Batch boyutu ve (B, T) tensor'ları</h3>
+  <p>
+    İkinci boyut <strong>batch dimension</strong>'dır. Birçok chunk tek bir tensor'da üst üste yığılır. Bunun amacı
+    <strong>verimliliktir</strong>: GPU'lar paralel işlemede çok iyidir ve onları meşgul tutmak isteriz. Chunk'lar
+    birbirinden <strong>tamamen bağımsız</strong> işlenir ve birbirleriyle hiç "konuşmaz".
+  </p>
+  <ul>
+    <li><strong><code>batch_size</code> (B)</strong>: her forward/backward pass'te paralel işlenen bağımsız dizi sayısı.</li>
+    <li><strong><code>block_size</code> (T)</strong>: tahmin için kullanılan maksimum bağlam uzunluğu (time boyutu).</li>
+  </ul>
+  <p>
+    <code>get_batch</code> fonksiyonu <code>torch.randint</code> ile <code>batch_size</code> adet rastgele başlangıç
+    noktası (offset) seçer. Her offset'ten <code>block_size</code> karakterlik <code>x</code> ve bir kaydırılmış
+    <code>y</code> keser, sonra <code>torch.stack</code> ile bunları satır satır yığar. Rastgele örnekleme yaptığımız
+    için <code>torch.manual_seed(1337)</code> ile sonuçları tekrarlanabilir kılıyoruz.
+  </p>
+  <pre><code class="language-python">
+    torch.manual_seed(1337)
+    batch_size = 4  # paralel işlenecek bağımsız dizi sayısı
+    block_size = 8  # tahmin için maksimum context length
+
+    def get_batch(split):
+        data = train_data if split == 'train' else val_data
+        ix = torch.randint(len(data) - block_size, (batch_size,))
+        x = torch.stack([data[i:i+block_size] for i in ix])
+        y = torch.stack([data[i+1:i+block_size+1] for i in ix])
+        return x, y
+
+    xb, yb = get_batch('train')
+    print(xb.shape)  # torch.Size([4, 8])
+    print(yb.shape)  # torch.Size([4, 8])
+  </code></pre>
+  <p>
+    Sonuç <code>(B, T) = (4, 8)</code> boyutunda iki tensor'dur. Bu küçük batch toplam \(B \times T = 32\) bağımsız
+    eğitim örneği içerir. Örneğin girdi <code>24</code> iken hedef <code>43</code>, girdi <code>24 43</code> iken hedef
+    <code>58</code>, girdi <code>24 43 58</code> iken hedef <code>5</code>. <code>yb</code>, loss fonksiyonunu kurmak için
+    her pozisyondaki doğru cevabı tutar.
+  </p>
+  \[ \texttt{xb} \in \mathbb{Z}^{B \times T},\quad \texttt{yb}_{b,t} = \texttt{data}[\,i_b + t + 1\,],\quad \text{örnek sayısı} = B \cdot T \]
+
+  <div data-widget="batch"></div>
+</section>

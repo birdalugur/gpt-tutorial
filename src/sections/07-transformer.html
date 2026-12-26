@@ -1,0 +1,415 @@
+<section class="chapter" id="transformer">
+  <span class="chapter-kicker">Bölüm 07</span>
+  <h2>Transformer Mimarisinin Tamamlanması</h2>
+  <p class="lead">
+    Self-attention parçasını bir modüle çevirip ağa yerleştiriyoruz. Ardından multi-head attention, feedforward,
+    residual connection, LayerNorm ve dropout ekleyerek tam bir decoder-only transformer elde ediyoruz. Her adımda
+    validation loss'un nasıl düştüğünü takip ediyoruz.
+  </p>
+
+  <h3 data-toc="Tek Head modülü">Tek bir self-attention Head'ini ağa eklemek</h3>
+  <p>
+    <code>Head</code> modülü <code>head_size</code> alır ve key, query, value için üç linear katman tanımlar (tipik olarak
+    <code>bias=False</code>). <code>tril</code> matrisi öğrenilen bir parameter değildir. PyTorch'ta bu tür tensor'lar
+    <strong>buffer</strong> olarak kaydedilir: <code>register_buffer</code> ile modülle birlikte device'a taşınır ve
+    <code>state_dict</code>'e girer, ama optimizer onu güncellemez.
+  </p>
+  <pre><code class="language-python">
+    class Head(nn.Module):
+        """ tek bir self-attention head'i """
+
+        def __init__(self, head_size):
+            super().__init__()
+            self.key = nn.Linear(n_embd, head_size, bias=False)
+            self.query = nn.Linear(n_embd, head_size, bias=False)
+            self.value = nn.Linear(n_embd, head_size, bias=False)
+            self.register_buffer('tril', torch.tril(torch.ones(block_size, block_size)))
+
+        def forward(self, x):
+            B, T, C = x.shape
+            k = self.key(x)    # (B, T, hs)
+            q = self.query(x)  # (B, T, hs)
+            # attention skorları ("affinity"); head_size ile ölçeklenir
+            wei = q @ k.transpose(-2, -1) * k.shape[-1]**-0.5             # (B, T, T)
+            wei = wei.masked_fill(self.tril[:T, :T] == 0, float('-inf'))  # decoder block
+            wei = F.softmax(wei, dim=-1)
+            v = self.value(x)  # (B, T, hs)
+            out = wei @ v      # (B, T, hs)
+            return out
+  </code></pre>
+  <p>
+    Language model'in constructor'ına <code>self.sa_head = Head(n_embd)</code> ekliyoruz (şimdilik
+    <code>head_size = n_embd</code>). Forward akışı şöyle olur: token + position embedding → self-attention head →
+    <code>lm_head</code> → logits.
+  </p>
+  <p>
+    <code>generate</code> içinde de önemli bir değişiklik gerekir. Position embedding tablosu yalnızca
+    <code>block_size</code> kadar konum içerdiği için modele <code>block_size</code>'tan uzun bir bağlam veremeyiz.
+    Bağlamı son <code>block_size</code> token'a kırparız:
+  </p>
+  <pre><code class="language-python">
+        def generate(self, idx, max_new_tokens):
+            for _ in range(max_new_tokens):
+                idx_cond = idx[:, -block_size:]  # bağlamı son block_size token'a kırp
+                logits, loss = self(idx_cond)
+                logits = logits[:, -1, :]
+                probs = F.softmax(logits, dim=-1)
+                idx_next = torch.multinomial(probs, num_samples=1)
+                idx = torch.cat((idx, idx_next), dim=1)
+            return idx
+  </code></pre>
+  <p>
+    Self-attention çok yüksek learning rate'lere dayanıksız olduğu için <code>learning_rate</code>'i <code>1e-2</code>'den
+    <code>1e-3</code>'e düşürüyor, iterasyon sayısını da 3000'den 5000'e çıkarıyoruz. Sonuç küçük ama gerçek bir
+    iyileşmedir. Head faydalı bir iletişim kuruyor, ama daha gidecek çok yol var.
+  </p>
+  <span class="result-pill">tek self-attention head · val loss <span class="v">2.50 → 2.40</span></span>
+
+  <h3 data-toc="Multi-Head Attention">Multi-head attention: paralel iletişim kanalları</h3>
+  <p>
+    <strong>Multi-head attention</strong>, birden çok attention head'ini <strong>paralel</strong> çalıştırıp sonuçlarını
+    channel boyutunda <strong>concatenate</strong> etmektir. Tek bir 32 boyutlu head yerine <strong>4 head × 8
+    boyut</strong> kullanıyoruz. \(4 \times 8 = 32 =\) <code>n_embd</code> olduğu için çıktı boyutu korunur. Bu yapı,
+    tek büyük convolution yerine gruplar hâlinde çalışan <strong>grouped convolution</strong>'a benzer.
+  </p>
+  \[ \operatorname{MultiHead}(X) = \operatorname{Concat}(\text{head}_1, \dots, \text{head}_h)\, W^{O},\qquad \text{head}_i = \operatorname{Attention}(XW_Q^{i}, XW_K^{i}, XW_V^{i}) \]
+  <pre><code class="language-python">
+    class MultiHeadAttention(nn.Module):
+        """ paralel çalışan birden çok self-attention head'i """
+
+        def __init__(self, num_heads, head_size):
+            super().__init__()
+            self.heads = nn.ModuleList([Head(head_size) for _ in range(num_heads)])
+
+        def forward(self, x):
+            return torch.cat([h(x) for h in self.heads], dim=-1)  # channel boyutunda birleştir
+
+    # modelde:
+    self.sa_heads = MultiHeadAttention(4, n_embd//4)  # 4 head, her biri 8 boyutlu self-attention
+  </code></pre>
+  <p>
+    Sezgi: token'ların birbirine söyleyecek çok şeyi var. Sessiz harfleri bulmak, sesli harfleri bulmak, belirli
+    pozisyonlardaki sesli harfleri bulmak gibi. Birden çok bağımsız iletişim kanalı, farklı türden verileri ayrı ayrı
+    toplamayı kolaylaştırır.
+  </p>
+  <span class="result-pill">multi-head (4 × 8) · val loss <span class="v">2.40 → 2.28</span></span>
+
+  <h3 data-toc="FeedForward katmanı">FeedForward: token başına düşünme zamanı</h3>
+  <p>
+    Şu ana kadar token'lar birbirine baktı, ama bulduklarını <strong>işlemeye zaman bulamadan</strong> doğrudan logits'e
+    geçtik. Makaledeki "position-wise feed-forward network" bunu çözer. Bu basit bir MLP'dir ve <strong>her token'a
+    bağımsız olarak</strong> uygulanır. Self-attention <strong>iletişim (communication)</strong>, feedforward ise toplanan
+    veri üzerinde bireysel <strong>hesaplama (computation)</strong> yapar.
+  </p>
+  \[ \operatorname{FFN}(x) = \max(0,\; x W_1 + b_1)\, W_2 + b_2 \]
+  <pre><code class="language-python">
+    class FeedFoward(nn.Module):
+        """ bir linear katman ve ardından bir non-linearity """
+
+        def __init__(self, n_embd):
+            super().__init__()
+            self.net = nn.Sequential(
+                nn.Linear(n_embd, n_embd),
+                nn.ReLU(),
+            )
+
+        def forward(self, x):
+            return self.net(x)
+
+    # forward içinde:
+    x = self.sa_heads(x)  # (B, T, C) iletişim
+    x = self.ffwd(x)      # (B, T, C) hesaplama
+  </code></pre>
+  <span class="result-pill">+ FeedForward · val loss <span class="v">2.28 → 2.24</span></span>
+
+  <h3 data-toc="Block ve residual connections">Transformer Block ve residual connections</h3>
+  <p>
+    Artık iletişim ile hesaplamayı bir <strong>Block</strong> içinde gruplayıp art arda tekrarlayabiliriz. Bu blok,
+    makaledeki decoder bloğunun cross-attention dışındaki kısmıdır. <code>n_head</code> bir anlamda grouped
+    convolution'daki grup sayısı gibidir: <code>n_embd = 32</code> ve <code>n_head = 4</code> için
+    <code>head_size = n_embd // n_head = 8</code> olur.
+  </p>
+  <p>
+    Ancak üç bloğu <code>nn.Sequential(Block, Block, Block)</code> ile üst üste koyduğumuzda sonuçlar iyileşmez, hatta
+    kötüleşir. Ağ derinleştikçe <strong>optimization</strong> zorlaşır. Derin ağları eğitilebilir kılan iki fikir var.
+    Bunların ilki <strong>residual (skip) connection</strong>'lardır ve 2015 tarihli "Deep Residual Learning for Image
+    Recognition" çalışmasından gelir.
+  </p>
+  <figure class="figure">
+    <svg class="dg" viewBox="0 0 760 210" role="img" aria-labelledby="res-t">
+      <title id="res-t">Residual pathway: gradient superhighway</title>
+      <defs>
+        <marker id="res-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--c-res)" /></marker>
+        <marker id="res-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--c-attn)" /></marker>
+      </defs>
+      <text x="30" y="98" class="t-md" font-weight="700">girdi</text>
+      <path d="M80 92 H700" class="line-res" stroke-width="4" marker-end="url(#res-a)" />
+      <text x="712" y="98" class="t-md" font-weight="700">loss</text>
+      <g>
+        <path d="M150 92 C 170 40, 200 34, 225 34" class="line" />
+        <rect x="225" y="18" width="110" height="34" rx="8" class="k-attn" />
+        <text x="280" y="40" text-anchor="middle" class="t-sm">attention</text>
+        <path d="M335 34 C 360 34, 380 50, 392 80" class="line" />
+        <circle cx="400" cy="92" r="13" class="add" /><text x="400" y="98" text-anchor="middle" class="t-lg">+</text>
+      </g>
+      <g>
+        <path d="M440 92 C 460 40, 490 34, 515 34" class="line" />
+        <rect x="515" y="18" width="110" height="34" rx="8" class="k-ffn" />
+        <text x="570" y="40" text-anchor="middle" class="t-sm">feedforward</text>
+        <path d="M625 34 C 645 34, 662 50, 668 80" class="line" />
+        <circle cx="672" cy="92" r="13" class="add" /><text x="672" y="98" text-anchor="middle" class="t-lg">+</text>
+      </g>
+      <path d="M690 140 H90" stroke="var(--c-attn)" stroke-width="2.5" stroke-dasharray="7 5" fill="none" marker-end="url(#res-g)" />
+      <text x="390" y="165" text-anchor="middle" class="t-sm" style="fill: var(--c-attn)" font-weight="700">backward: gradient her "+" düğümünden engelsiz geçer</text>
+      <text x="390" y="186" text-anchor="middle" class="t-xs muted-t">toplama, gelen gradient'i iki dala eşit dağıtır → loss'tan girdiye doğrudan bir "otoyol"</text>
+    </svg>
+    <figcaption><b>Şekil 7.1</b> — Residual pathway. Hesaplama ana yoldan ayrılır, işlenir ve <b>toplama</b> ile geri döner.</figcaption>
+  </figure>
+  <p>
+    Fikir şu: ana bir <strong>residual pathway</strong> vardır. Hesaplama bu yoldan ayrılır (fork), bir dönüşüm yapar ve
+    sonucu <strong>toplama</strong> ile yola geri projekte eder. Backpropagation sırasında toplama işlemi, gelen
+    gradient'i iki dala <strong>eşit</strong> dağıtır:
+  </p>
+  \[ y = x + F(x) \quad\Longrightarrow\quad \frac{\partial \mathcal{L}}{\partial x} = \frac{\partial \mathcal{L}}{\partial y}\left(I + \frac{\partial F}{\partial x}\right) \]
+  <p>
+    Bu yüzden loss'tan gelen gradient her toplama düğümünden geçerek girdiye kadar <strong>doğrudan</strong> ulaşır. Buna
+    <strong>gradient superhighway</strong> denir. Ayrıca residual bloklar başlangıçta yola çok az katkı verecek şekilde
+    başlatılır ve optimizasyon ilerledikçe zamanla "devreye girer". Bu, derin ağların optimizasyonunu ciddi biçimde
+    kolaylaştırır.
+  </p>
+  <p>Uygulamada üç değişiklik yapıyoruz:</p>
+  <ol class="steps">
+    <li><code>x = x + self.sa(x)</code> ve <code>x = x + self.ffwd(x)</code> ile residual bağlantılar.</li>
+    <li>
+      Multi-head attention'a bir <strong>projection</strong> katmanı (<code>self.proj = nn.Linear(n_embd, n_embd)</code>):
+      concat edilen çıktıyı residual pathway'e geri taşıyan linear dönüşüm. Feedforward'da projection aynı
+      <code>nn.Sequential</code> içine konur.
+    </li>
+    <li>
+      Feedforward iç katmanını <strong>4 kat</strong> genişletmek. Makalede model boyutu \(d_{\text{model}} = 512\), iç
+      katman \(d_{ff} = 2048\)'dir. Bizde <code>Linear(n_embd, 4*n_embd)</code> → ReLU → <code>Linear(4*n_embd, n_embd)</code>.
+    </li>
+  </ol>
+  <pre><code class="language-python">
+    class MultiHeadAttention(nn.Module):
+        def __init__(self, num_heads, head_size):
+            super().__init__()
+            self.heads = nn.ModuleList([Head(head_size) for _ in range(num_heads)])
+            self.proj = nn.Linear(n_embd, n_embd)  # residual pathway'e projection
+
+        def forward(self, x):
+            out = torch.cat([h(x) for h in self.heads], dim=-1)
+            return self.proj(out)
+
+    class FeedFoward(nn.Module):
+        def __init__(self, n_embd):
+            super().__init__()
+            self.net = nn.Sequential(
+                nn.Linear(n_embd, 4 * n_embd),
+                nn.ReLU(),
+                nn.Linear(4 * n_embd, n_embd),  # projection
+            )
+
+        def forward(self, x):
+            return self.net(x)
+
+    class Block(nn.Module):
+        """ Transformer block: önce iletişim, sonra hesaplama """
+
+        def __init__(self, n_embd, n_head):
+            super().__init__()
+            head_size = n_embd // n_head
+            self.sa = MultiHeadAttention(n_head, head_size)
+            self.ffwd = FeedFoward(n_embd)
+
+        def forward(self, x):
+            x = x + self.sa(x)
+            x = x + self.ffwd(x)
+            return x
+  </code></pre>
+  <p>
+    Değerlendirmenin son iterasyonda da yapılması için döngü koşulunu <code>if iter % eval_interval == 0 or iter ==
+    max_iters - 1</code> olarak güncelliyoruz. Ağ artık yeterince büyük olduğu için <strong>train loss, val loss'un
+    önüne geçmeye</strong> başlıyor. Bu, hafif bir <strong>overfitting</strong> işaretidir. Üretilen metin hâlâ mükemmel
+    değil ama İngilizceye benzemeye başlıyor.
+  </p>
+  <span class="result-pill">blocks + residual + projection + FFN 4x · val loss <span class="v">2.24 → 2.08</span></span>
+
+  <h3 data-toc="LayerNorm ve pre-norm">LayerNorm: BatchNorm ile karşılaştırma, pre-norm vs. post-norm</h3>
+  <p>
+    Derin ağları optimize edilebilir kılan ikinci fikir, şekildeki "Add &amp; Norm" kutusundaki <strong>layer
+    normalization</strong>'dır. <strong>Batch normalization</strong>'a çok benzer. BatchNorm, batch boyutu boyunca her
+    nöronun (her sütunun) sıfır ortalamalı ve birim standart sapmalı olmasını sağlar. LayerNorm ise normalize edilen
+    boyutu değiştirir: sütunları değil <strong>satırları</strong>, yani her örneğin kendi feature vektörünü normalize
+    eder.
+  </p>
+  \[ \operatorname{LayerNorm}(x) = \gamma \odot \frac{x - \mu}{\sqrt{\sigma^2 + \epsilon}} + \beta,\qquad \mu = \frac{1}{C}\sum_{c=1}^{C} x_c,\quad \sigma^2 = \frac{1}{C}\sum_{c=1}^{C}(x_c - \mu)^2 \]
+  <pre><code class="language-python">
+    class LayerNorm1d:  # BatchNorm1d'den türetilmiş sade bir LayerNorm
+        def __init__(self, dim, eps=1e-5):
+            self.eps = eps
+            self.gamma = torch.ones(dim)
+            self.beta = torch.zeros(dim)
+
+        def __call__(self, x):
+            xmean = x.mean(1, keepdim=True)  # BatchNorm'da: x.mean(0, ...) -> batch boyunca
+            xvar = x.var(1, keepdim=True)    # LayerNorm'da: her satır kendi içinde
+            xhat = (x - xmean) / torch.sqrt(xvar + self.eps)
+            self.out = self.gamma * xhat + self.beta
+            return self.out
+
+        def parameters(self):
+            return [self.gamma, self.beta]
+
+    module = LayerNorm1d(100)
+    x = torch.randn(32, 100)  # 32 örnekten oluşan, 100 boyutlu bir batch
+    x = module(x)
+    x[0, :].mean(), x[0, :].std()  # her satır: ortalama ~0, std ~1
+  </code></pre>
+  <p>
+    Hesaplama örnekler arasında yayılmadığı için BatchNorm'daki <strong>running mean/variance buffer</strong>'larına ve
+    momentum'a gerek kalmaz. Eğitim ve test arasında davranış farkı da yoktur. Öğrenilen \(\gamma\) ve \(\beta\) ise
+    kalır.
+  </p>
+
+  <div data-widget="norm-compare"></div>
+
+  <h4>Pre-norm formülasyonu</h4>
+  <p>
+    Transformer mimarisi 2017'den bu yana çok az değişti. Değişen birkaç detaydan biri LayerNorm'un konumudur.
+    Orijinal makalede normalizasyon dönüşümden <strong>sonra</strong> uygulanır (<strong>post-norm</strong>). Bugün
+    yaygın olan ise LayerNorm'u dönüşümden <strong>önce</strong> uygulamaktır (<strong>pre-norm</strong>). Biz de bunu
+    kullanıyoruz:
+  </p>
+  \[ \underbrace{x \leftarrow \operatorname{LN}\big(x + F(x)\big)}_{\text{post-norm (2017)}} \qquad\qquad \underbrace{x \leftarrow x + F\big(\operatorname{LN}(x)\big)}_{\text{pre-norm (modern)}} \]
+  <p>
+    Pre-norm'da residual pathway'in kendisi hiç normalize edilmez ve gradient bu temiz yoldan engelsiz akar. Bu, derin
+    modellerde eğitimi daha kararlı kılar.
+  </p>
+  <pre><code class="language-python">
+    class Block(nn.Module):
+        """ Transformer block: önce iletişim, sonra hesaplama """
+
+        def __init__(self, n_embd, n_head):
+            super().__init__()
+            head_size = n_embd // n_head
+            self.sa = MultiHeadAttention(n_head, head_size)
+            self.ffwd = FeedFoward(n_embd)
+            self.ln1 = nn.LayerNorm(n_embd)
+            self.ln2 = nn.LayerNorm(n_embd)
+
+        def forward(self, x):
+            x = x + self.sa(self.ln1(x))    # pre-norm
+            x = x + self.ffwd(self.ln2(x))  # pre-norm
+            return x
+  </code></pre>
+  <p>
+    Buradaki <code>nn.LayerNorm(n_embd)</code> ortalamayı ve varyansı 32 sayı (<code>n_embd</code>) üzerinden hesaplar.
+    Batch ve time boyutlarının ikisi de batch boyutu gibi davranır, yani normalizasyon <strong>token başına</strong>
+    yapılır. Başlangıçta feature'lar unit Gaussian olur. \(\gamma\) ve \(\beta\) öğrenilebilir olduğu için eğitim
+    ilerledikçe çıktılar unit Gaussian'dan uzaklaşabilir. Bunu optimizasyon belirler. Son olarak, transformer'ın
+    sonunda ve vocabulary'ye decode eden son linear katmandan hemen önce bir LayerNorm daha (<code>ln_f</code>)
+    ekliyoruz.
+  </p>
+  <span class="result-pill">+ LayerNorm (pre-norm) + ln_f · val loss <span class="v">2.08 → 2.06</span></span>
+  <p>
+    İyileşme küçük, çünkü ağ hâlâ sığ. LayerNorm'un etkisi daha derin ve büyük ağlarda çok daha belirgindir. Bu noktada
+    orijinal makaleye oldukça sadık, eksiksiz bir <strong>decoder-only transformer</strong>'a sahibiz.
+  </p>
+
+  <figure class="figure">
+    <!--#include "diagrams/block.svg" -->
+    <figcaption><b>Şekil 7.2</b> — Pre-norm Transformer block. Üst yarı iletişim (attention), alt yarı hesaplama (feedforward). Her iki yarıda da girdi, residual ile çıktıya eklenir. \(C\) = <code>n_embd</code>, \(hs\) = <code>head_size</code> = \(C / n_{head}\).</figcaption>
+  </figure>
+
+  <h3 data-toc="Dropout">Dropout: regularization ve ensemble etkisi</h3>
+  <p>
+    Modeli büyütmeden önce bir <strong>regularization</strong> tekniği ekliyoruz: <strong>dropout</strong> (2014). Dropout
+    her forward/backward pass'te nöronların rastgele bir alt kümesini <strong>sıfıra düşürür</strong> ve yalnızca
+    eğitim sırasında etkindir. Maske her adımda değiştiği için fiilen bir <strong>alt ağlar ensemble'ı</strong> eğitilmiş
+    olur. Test sırasında tüm nöronlar açıktır ve alt ağlar sanki tek bir ensemble'da birleşmiş gibi davranır.
+    PyTorch, eğitimde kalan değerleri \(1/(1-p)\) ile ölçekleyerek beklenen değeri korur.
+  </p>
+  \[ \tilde{x}_i = \frac{m_i}{1-p}\, x_i,\qquad m_i \sim \operatorname{Bernoulli}(1-p) \]
+  <p>Dropout'u üç yere ekliyoruz:</p>
+  <ul>
+    <li>Attention affinity'lerinde, softmax'tan sonra (<code>wei = self.dropout(wei)</code>). Bazı node'ların iletişimi rastgele engellenir.</li>
+    <li>Multi-head attention'ın sonunda, projection'dan sonra ve residual pathway'e dönmeden hemen önce.</li>
+    <li>Feedforward'ın sonunda, residual pathway'e dönmeden hemen önce.</li>
+  </ul>
+
+  <div data-widget="dropout"></div>
+
+  <h3 data-toc="Tensor shape gezgini">İnteraktif mimari: blok blok tensor boyutları</h3>
+  <p>
+    Aşağıdaki gezginde modelin her parçasına tıklayarak giriş/çıkış tensor boyutlarını, PyTorch kodunu ve görevini
+    görebilirsiniz. Üstten oyuncak konfigürasyon (<code>n_embd=32</code>) ile ölçeklenmiş konfigürasyon
+    (<code>n_embd=384</code>) arasında geçiş yapın.
+  </p>
+
+  <div data-widget="explorer"></div>
+
+  <h3 data-toc="Modeli ölçeklendirmek">Modeli ölçeklendirmek</h3>
+  <p>
+    Kodu kozmetik olarak düzenliyoruz: blok sayısı için <code>n_layer</code>, head sayısı için <code>n_head</code>
+    değişkenleri ekleniyor ve son LayerNorm (<code>ln_f</code>) ayrı tanımlanıyor. Ardından hyperparameter'ları
+    büyütüyoruz:
+  </p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Hyperparameter</th><th class="num">Önce</th><th class="num">Şimdi</th><th>Not</th></tr></thead>
+      <tbody>
+        <tr><td><code>batch_size</code></td><td class="num">32</td><td class="num">64</td><td>adım başına daha çok bağımsız dizi</td></tr>
+        <tr><td><code>block_size</code></td><td class="num">8</td><td class="num">256</td><td>257. karakteri tahmin etmek için 256 karakterlik bağlam</td></tr>
+        <tr><td><code>learning_rate</code></td><td class="num">1e-3</td><td class="num">3e-4</td><td>ağ büyüdüğü için biraz düşürüldü</td></tr>
+        <tr><td><code>n_embd</code></td><td class="num">32</td><td class="num">384</td><td></td></tr>
+        <tr><td><code>n_head</code></td><td class="num">4</td><td class="num">6</td><td>384 / 6 = 64 boyutlu head'ler (standart)</td></tr>
+        <tr><td><code>n_layer</code></td><td class="num">3</td><td class="num">6</td><td>6 Transformer block</td></tr>
+        <tr><td><code>dropout</code></td><td class="num">—</td><td class="num">0.2</td><td>her pass'te ara değerlerin %20'si sıfırlanır</td></tr>
+        <tr><td><code>max_iters</code> / <code>eval_interval</code></td><td class="num">5000 / 500</td><td class="num">5000 / 500</td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>
+    Bu model yaklaşık <strong>10.8M parameter</strong> içerir (tam olarak 10.788.929). Eğitim bir A100 GPU üzerinde
+    yaklaşık <strong>15 dakika</strong> sürer. GPU'nuz yoksa bu ayarları CPU'da veya dizüstü bilgisayarda çalıştırmayın.
+    Bunun yerine <code>n_layer</code>, <code>n_embd</code> ve <code>block_size</code>'ı belirgin biçimde küçültün.
+  </p>
+  <pre><code class="language-python">
+    print(sum(p.numel() for p in m.parameters())/1e6, 'M parameters')  # 10.788929 M parameters
+  </code></pre>
+  <span class="result-pill">ölçeklenmiş GPT · val loss <span class="v">2.06 → 1.48</span></span>
+  <p>
+    Model eğitildikten sonra 10.000 karakterlik bir örnek üretip dosyaya yazabiliriz. Girdi dosyası her zaman
+    "KARAKTER ADI:" ve ardından o karakterin repliği biçimindedir ve model bu biçimi kusursuz taklit eder. Okunduğunda ise metin anlamsızdır. Tek bir
+    milyon karakterlik Shakespeare üzerinde, karakter düzeyinde eğitilmiş bir transformer Shakespeare gibi "konuşur"
+    ama bu ölçekte anlam üretmez:
+  </p>
+  <pre class="code-mini">FlY BOLINGLO:
+Them thrumply towiter arts the
+muscue rike begatt the sea it
+What satell in rowers that some than othis Marrity.
+
+LUCENTVO:
+But userman these that, where can is not diesty rege;
+What and see to not. But's eyes. What?
+
+JOHN MARGARET:
+Than up I wark, what out, I ever of and love,
+one these do sponce, vois I me;
+But my pray sape to ries all to the not erralied in may.</pre>
+  <p class="muted" style="font-size: 14px">
+    Model; karakter adı, iki nokta, satır uzunluğu, büyük harf kullanımı ve İngilizce kelime dokusu gibi yapıları
+    öğrenmiştir. Anlamlı cümleler için çok daha büyük veri ve model gerekir.
+  </p>
+
+  <h3 data-toc="Validation loss karşılaştırması">Tüm aşamaların validation loss karşılaştırması</h3>
+  <p>
+    Aşağıdaki grafikte, eğitilmemiş bigram'dan ölçeklenmiş GPT'ye kadar her mimari adımın validation loss'a etkisini
+    görebilirsiniz. Bir noktaya tıklayarak o adımda neyin değiştiğini inceleyin. Tablodan da bigram, GPT ve GPT-3
+    hyperparameter'larını karşılaştırın.
+  </p>
+
+  <div data-widget="loss-chart"></div>
+  <div data-widget="hyper-table"></div>
+</section>

@@ -1,0 +1,95 @@
+<section class="chapter" id="giris">
+  <span class="chapter-kicker">Bölüm 01</span>
+  <h2>Giriş: Language Modeling ve GPT</h2>
+  <p class="lead">
+    ChatGPT gibi sistemlerin kalbinde, bir dizinin devamını olasılıksal olarak tahmin eden bir <strong>language
+    model</strong> vardır. Bu rehberde aynı fikrin küçük ama eksiksiz bir sürümünü sıfırdan inşa ediyoruz.
+  </p>
+
+  <h3 data-toc="Probabilistic language modeling">Probabilistic language modeling: diziyi tamamlamak</h3>
+  <p>
+    Bir sohbet asistanına "yapay zekâyı anlamanın önemi üzerine kısa bir haiku yaz" dediğinizi düşünün. Cevap soldan
+    sağa, parça parça üretilir. Aynı istemi ikinci kez gönderdiğinizde büyük olasılıkla <em>farklı</em> bir haiku
+    alırsınız. Bunun nedeni modelin <strong>probabilistic</strong> olmasıdır: her adımda sıradaki parça için bir olasılık
+    dağılımı hesaplar ve bu dağılımdan örnekleme yapar. Tek bir istem için birden çok geçerli cevap vardır.
+  </p>
+  <p>
+    Model açısından yapılan iş basittir: <strong>sequence completion</strong>. Bir dizinin başını verirsiniz, model
+    devamını getirir. Dizinin elemanlarına <strong>token</strong> diyoruz. Token bir kelime, bir karakter ya da çoğu
+    zaman bir kelime parçası (subword) olabilir. Language model, bu token'ların birbirini nasıl izlediğini öğrenir.
+    Bir dizi \(x_1, x_2, \dots, x_T\) için modelin öğrendiği şey, zincir kuralıyla şu çarpanlara ayrılan
+    olasılıktır:
+  </p>
+  \[ p(x_1, x_2, \dots, x_T) = \prod_{t=1}^{T} p\left(x_t \mid x_1, \dots, x_{t-1}\right) \]
+  <p>
+    Yani model her pozisyonda yalnızca <em>geçmişe</em> bakarak sıradaki token'ın dağılımını tahmin eder. Bu yapıya
+    <strong>autoregressive</strong> modelleme denir ve rehberin tamamında bu kısıtın etkisini göreceğiz.
+  </p>
+
+  <h3 data-toc="Attention is All You Need ve GPT">"Attention Is All You Need" (2017) ve GPT</h3>
+  <p>
+    Bu sistemlerdeki neural network, 2017 tarihli <strong>"Attention Is All You Need"</strong> makalesinin önerdiği
+    <strong>transformer</strong> mimarisine dayanır. Makale ilk bakışta sıradan bir machine translation çalışması gibi
+    okunur. Ancak önerilen mimari sonraki yıllarda küçük değişikliklerle dil, görüntü, ses ve kod gibi çok farklı
+    alanlara taşındı ve modern yapay zekânın çekirdeği hâline geldi.
+  </p>
+  <p>
+    <strong>GPT</strong>, <strong>Generatively Pretrained Transformer</strong> kelimelerinin kısaltmasıdır.
+    <em>Generatively</em>, modelin metin ürettiğini; <em>Pretrained</em>, büyük bir metin derlemi üzerinde önceden
+    eğitildiğini; <em>Transformer</em> ise işi yapan neural network mimarisini anlatır.
+  </p>
+  <div class="callout fix">
+    <span class="callout-title">Tarih notu</span>
+    <p>
+      Transformer makalesi 2017'de yayımlandı. OpenAI'ın GPT-2 modeli ise <strong>2019</strong>'da duyuruldu ve en
+      küçük sürümü <strong>124M parameter</strong> içeriyordu. GPT-3 (175B parameter) 2020'de geldi.
+    </p>
+  </div>
+
+  <h3 data-toc="Ne inşa ediyoruz?">Ne inşa ediyoruz, ne inşa etmiyoruz?</h3>
+  <p>
+    Üretim seviyesindeki bir sohbet asistanını yeniden üretmek bu rehberin kapsamı dışındadır. Öyle bir sistem
+    internetin büyük bölümü üzerinde eğitilir ve birden çok pretraining ile fine-tuning aşamasından geçer. Bizim
+    odağımız, aynı mimari prensiplere dayanan <strong>karakter tabanlı (character-level)</strong> bir transformer
+    language model eğitmek. Model küçük olsa da mimari, büyük modellerle neredeyse birebir aynıdır. Bu yüzden
+    öğrendiğiniz her parça doğrudan büyük ölçeğe taşınır.
+  </p>
+  <div class="cards">
+    <div class="card"><h4>Girdi</h4><p>Tek bir düz metin dosyası. Örneğimizde Shakespeare'in eserlerinin birleşimi, yaklaşık 1 MB.</p></div>
+    <div class="card"><h4>Model</h4><p>Decoder-only transformer: embedding, masked multi-head self-attention, feedforward, residual ve LayerNorm.</p></div>
+    <div class="card"><h4>Çıktı</h4><p>Karakter karakter üretilen, Shakespeare'e benzeyen sınırsız uzunlukta metin.</p></div>
+  </div>
+
+  <h3 data-toc="Veri seti: Tiny Shakespeare">Veri seti: Tiny Shakespeare</h3>
+  <p>
+    Kullanacağımız veri seti <strong>Tiny Shakespeare</strong>: Shakespeare'in eserlerinin tek bir dosyada birleştirilmiş
+    hâli. Dosyada tam olarak <strong>1.115.394 karakter</strong> ve <strong>65 benzersiz karakter</strong> vardır.
+    Amacımız bu karakterlerin birbirini nasıl izlediğini modellemek. Örneğin bir karakter bağlamına bakıp sıradaki
+    karakterin büyük olasılıkla "G" olacağını tahmin edebilmek. Eğitimden sonra model, istediğimiz kadar uzun
+    "sonsuz Shakespeare" üretebilir. Aşağıdaki çıktı, rehberin sonunda eğiteceğimiz ~10.8M parameter'lık modelin
+    ürettiği türden bir metindir:
+  </p>
+  <pre class="code-mini">KING RICHARD:
+Verily, my lord, the sights have left the again,
+The king coming with my curses with precious pale.
+
+TRANIO:
+Oh ho, sent me you, mighty lord.</pre>
+  <p>
+    Metin, Shakespeare'in biçimini (büyük harfle yazılmış karakter adı, iki nokta, satır yapısı) ve kelime dokusunu taklit eder. Bu ölçekte
+    anlam taşımaz, yine de karakter düzeyinden başlayarak bu yapının öğrenilmesi etkileyicidir.
+  </p>
+  <div class="callout info">
+    <span class="callout-title">Ön bilgi</span>
+    <p>
+      Rahat bir Python bilgisi, temel calculus (türev, zincir kuralı) ve istatistik (ortalama, varyans, olasılık
+      dağılımı) yeterlidir. PyTorch'ta <code>tensor</code> işlemleri ve <code>nn.Module</code> yapısına aşina olmanız
+      işinizi kolaylaştırır.
+    </p>
+  </div>
+  <p>Kodun tamamı bu depodaki iki dosyada yer alır:</p>
+  <ul>
+    <li><a href="./code/bigram.py" download><code>code/bigram.py</code></a>: yaklaşık 120 satırlık baseline bigram model.</li>
+    <li><a href="./code/gpt.py" download><code>code/gpt.py</code></a>: yaklaşık 200 satırlık, ölçeklenmiş decoder-only GPT.</li>
+  </ul>
+</section>

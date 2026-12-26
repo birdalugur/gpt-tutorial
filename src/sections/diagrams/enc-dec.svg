@@ -1,0 +1,76 @@
+<svg class="dg" viewBox="0 0 760 640" role="img" aria-labelledby="ed-t">
+  <title id="ed-t">Encoder-decoder transformer: çeviri örneği ve cross-attention</title>
+  <defs>
+    <marker id="ed-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="arrowhead" /></marker>
+    <marker id="ed-c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--c-head)" /></marker>
+  </defs>
+
+  <text x="180" y="24" text-anchor="middle" class="t-lg">ENCODER</text>
+  <text x="180" y="42" text-anchor="middle" class="t-xs muted-t">kaynak cümleyi kodlar · mask yok</text>
+  <text x="560" y="24" text-anchor="middle" class="t-lg">DECODER</text>
+  <text x="560" y="42" text-anchor="middle" class="t-xs muted-t">hedef cümleyi autoregressive üretir · causal mask</text>
+
+  <!-- encoder kolonu (aşağıdan yukarı) -->
+  <rect x="40" y="586" width="280" height="40" rx="9" class="box" />
+  <text x="180" y="604" text-anchor="middle" class="t-sm mono">les réseaux de neurones</text>
+  <text x="180" y="619" text-anchor="middle" class="t-sm mono">sont géniaux</text>
+  <path d="M180 586 V560" class="line" marker-end="url(#ed-a)" />
+  <rect x="60" y="520" width="240" height="38" rx="8" class="k-tok" />
+  <text x="180" y="544" text-anchor="middle" class="t-sm">token emb. + positional enc.</text>
+  <path d="M180 520 V494" class="line" marker-end="url(#ed-a)" />
+
+  <rect x="40" y="246" width="280" height="246" rx="16" class="frame" />
+  <text x="52" y="266" class="t-sm" style="fill: var(--accent)" font-weight="700">× N</text>
+  <rect x="70" y="420" width="220" height="44" rx="8" class="k-attn" />
+  <text x="180" y="438" text-anchor="middle" class="t-sm" font-weight="700">Multi-Head Self-Attention</text>
+  <text x="180" y="455" text-anchor="middle" class="t-xs muted-t">tüm token'lar birbirini görür</text>
+  <path d="M180 420 V400" class="line" marker-end="url(#ed-a)" />
+  <rect x="70" y="370" width="220" height="28" rx="7" class="k-norm" />
+  <text x="180" y="389" text-anchor="middle" class="t-sm">Add &amp; Norm</text>
+  <path d="M180 370 V350" class="line" marker-end="url(#ed-a)" />
+  <rect x="70" y="318" width="220" height="30" rx="7" class="k-ffn" />
+  <text x="180" y="338" text-anchor="middle" class="t-sm" font-weight="700">FeedForward</text>
+  <path d="M180 318 V300" class="line" marker-end="url(#ed-a)" />
+  <rect x="70" y="270" width="220" height="28" rx="7" class="k-norm" />
+  <text x="180" y="289" text-anchor="middle" class="t-sm">Add &amp; Norm</text>
+
+  <path d="M180 246 V122" class="line" marker-end="url(#ed-a)" />
+  <rect x="80" y="80" width="200" height="40" rx="9" class="k-head" />
+  <text x="180" y="98" text-anchor="middle" class="t-sm" font-weight="700">encoder çıktısı Z</text>
+  <text x="180" y="113" text-anchor="middle" class="t-xs mono">(B, T_enc, C)</text>
+  <path d="M280 100 H330 V292 H398" stroke="var(--c-head)" stroke-width="2.4" fill="none" marker-end="url(#ed-c)" />
+  <text x="338" y="200" class="t-xs" style="fill: var(--c-head)" font-weight="700" transform="rotate(90 338 200)" text-anchor="middle">K, V ← Z (her bloğa)</text>
+
+  <!-- decoder kolonu -->
+  <rect x="420" y="586" width="280" height="40" rx="9" class="box" />
+  <text x="560" y="604" text-anchor="middle" class="t-sm mono">&lt;START&gt; neural networks</text>
+  <text x="560" y="619" text-anchor="middle" class="t-sm mono">are awesome</text>
+  <path d="M560 586 V560" class="line" marker-end="url(#ed-a)" />
+  <rect x="440" y="520" width="240" height="38" rx="8" class="k-tok" />
+  <text x="560" y="544" text-anchor="middle" class="t-sm">token emb. + positional enc.</text>
+  <path d="M560 520 V494" class="line" marker-end="url(#ed-a)" />
+
+  <rect x="400" y="188" width="340" height="304" rx="16" class="frame" />
+  <text x="416" y="210" class="t-sm" style="fill: var(--accent)" font-weight="700">× N</text>
+  <rect x="450" y="420" width="220" height="44" rx="8" class="k-attn" />
+  <text x="560" y="438" text-anchor="middle" class="t-sm" font-weight="700">Masked Multi-Head Self-Attn.</text>
+  <text x="560" y="455" text-anchor="middle" class="t-xs muted-t">yalnızca geçmiş token'lar</text>
+  <path d="M560 420 V400" class="line" marker-end="url(#ed-a)" />
+  <rect x="450" y="370" width="220" height="28" rx="7" class="k-norm" />
+  <text x="560" y="389" text-anchor="middle" class="t-sm">Add &amp; Norm</text>
+  <path d="M560 370 V318" class="line" marker-end="url(#ed-a)" />
+  <rect x="410" y="272" width="300" height="44" rx="8" class="k-head" />
+  <text x="560" y="290" text-anchor="middle" class="t-sm" font-weight="700">Cross-Attention</text>
+  <text x="560" y="307" text-anchor="middle" class="t-xs mono">Q ← decoder x · K, V ← encoder Z</text>
+  <path d="M560 272 V256" class="line" marker-end="url(#ed-a)" />
+  <rect x="450" y="228" width="220" height="26" rx="7" class="k-norm" />
+  <text x="560" y="246" text-anchor="middle" class="t-sm">Add &amp; Norm → FFN → Add &amp; Norm</text>
+
+  <path d="M560 188 V168" class="line" marker-end="url(#ed-a)" />
+  <rect x="460" y="134" width="200" height="32" rx="8" class="k-head" />
+  <text x="560" y="155" text-anchor="middle" class="t-sm">Linear → softmax</text>
+  <path d="M560 134 V112" class="line" marker-end="url(#ed-a)" />
+  <rect x="420" y="70" width="280" height="40" rx="9" class="k-accent" />
+  <text x="560" y="88" text-anchor="middle" class="t-sm mono">neural networks are</text>
+  <text x="560" y="103" text-anchor="middle" class="t-sm mono">awesome &lt;END&gt;</text>
+</svg>
