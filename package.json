@@ -1,0 +1,26 @@
+{
+  "name": "gpt-tutorial",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Generatively Pretrained Transformer (GPT) — Sıfırdan Mimari ve Kodlama Rehberi (Türkçe, interaktif)",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 4173 --strictPort"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/birdalugur/gpt-tutorial.git"
+  },
+  "homepage": "https://birdalugur.github.io/gpt-tutorial/",
+  "devDependencies": {
+    "@fontsource-variable/inter": "^6.0.0",
+    "@fontsource-variable/jetbrains-mono": "^6.0.0",
+    "gpt-tokenizer": "^4.1.2",
+    "highlight.js": "^11.13.0",
+    "katex": "^0.19.2",
+    "playwright": "^1.66.1",
+    "vite": "^6.4.6"
+  }
+}
