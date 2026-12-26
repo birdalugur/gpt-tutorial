@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="tr" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GPT — Sıfırdan Mimari ve Kodlama Rehberi</title>
+    <meta
+      name="description"
+      content="Generatively Pretrained Transformer (GPT) mimarisini sıfırdan, PyTorch koduyla ve interaktif görsellerle adım adım anlatan Türkçe rehber."
+    />
+    <meta name="theme-color" content="#0f172a" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('gpt-tutorial-theme');
+          var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+          document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div class="progress" aria-hidden="true"><div class="progress-bar" id="progress-bar"></div></div>
+
+    <header class="topbar">
+      <button class="icon-btn toc-toggle" id="toc-toggle" type="button" aria-label="İçindekileri aç" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+      </button>
+      <a class="brand" href="#top">
+        <span class="brand-mark" aria-hidden="true">G</span>
+        <span class="brand-text">GPT <span class="muted">· Sıfırdan Rehber</span></span>
+      </a>
+      <div class="topbar-actions">
+        <a class="icon-btn" href="https://github.com/birdalugur/gpt-tutorial" target="_blank" rel="noopener" aria-label="GitHub deposu">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+        </a>
+        <button class="icon-btn" id="theme-toggle" type="button" aria-label="Temayı değiştir">
+          <svg class="icon-sun" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <aside class="sidebar" id="sidebar" aria-label="İçindekiler">
+        <div class="sidebar-inner">
+          <p class="sidebar-title">İçindekiler</p>
+          <nav id="toc"></nav>
+        </div>
+      </aside>
+      <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+
+      <main class="content" id="top">
+        <!--#include "sections/00-hero.html" -->
+        <!--#include "sections/01-giris.html" -->
+        <!--#include "sections/02-veri.html" -->
+        <!--#include "sections/03-dataloader.html" -->
+        <!--#include "sections/04-bigram.html" -->
+        <!--#include "sections/05-self-attention.html" -->
+        <!--#include "sections/06-notlar.html" -->
+        <!--#include "sections/07-transformer.html" -->
+        <!--#include "sections/08-mimari.html" -->
+        <!--#include "sections/09-alistirmalar.html" -->
+        <!--#include "sections/10-tam-kod.html" -->
+
+        <footer class="site-footer">
+          <p>
+            <strong>GPT — Sıfırdan Mimari ve Kodlama Rehberi</strong> · Kaynak kodu ve içerik
+            <a href="https://github.com/birdalugur/gpt-tutorial" target="_blank" rel="noopener">birdalugur/gpt-tutorial</a>
+            deposunda.
+          </p>
+          <p class="muted">Matematik KaTeX ile, kodlar highlight.js ile işlenmiştir. Tüm diyagramlar el yapımı SVG'dir.</p>
+        </footer>
+      </main>
+    </div>
+
+    <button class="to-top" id="to-top" type="button" aria-label="Başa dön">↑</button>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
